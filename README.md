@@ -12,8 +12,9 @@ The Prometheus' patch for Lunar Client.
 | Forge  | 1.8+     |
 | Fabric | 1.16+    |
 
-Download the mod [here](https://github.com/prometheusreengineering/minecraft-lunar/releases/latest), or use
-our [loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest) for auto-updates.
+Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest). It
+downloads this patch (and keeps it up to date) when Lunar Client is running. The patch jar on this repo's releases is
+what the loader downloads; it doesn't load by itself.
 
 ## Features
 
