@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.util;
+package studio.dreamys.prometheus.lunar.util;
 
 import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
 
@@ -22,7 +22,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
 
 /**
  * Lunar only makes staff mods (ex: Xray) available when a server sends Apollo's EnableStaffModsMessage, and takes them

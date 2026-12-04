@@ -1,10 +1,11 @@
-package studio.dreamys.prometheus.util;
+package studio.dreamys.prometheus.lunar.util;
 
 import com.lunarclient.common.v1.Uuid;
 import com.lunarclient.websocket.cosmetic.v2.Outfit;
 import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
 import com.lunarclient.websocket.emote.v1.EquippedEmote;
 import com.lunarclient.websocket.spray.v1.EquippedSpray;
+import ing.prometheusreengineer.minecraft.util.os.OS;
 
 import java.io.DataOutputStream;
 import java.io.IOException;

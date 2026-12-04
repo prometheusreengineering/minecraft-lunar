@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.mixin.com.lunarclient.websocket.badge.v1;
+package studio.dreamys.prometheus.lunar.mixin.com.lunarclient.websocket.badge.v1;
 
 import com.google.protobuf.RpcCallback;
 import com.google.protobuf.RpcController;
@@ -9,11 +9,11 @@ import com.lunarclient.websocket.badge.v1.LoginRequest;
 import com.lunarclient.websocket.badge.v1.LoginResponse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import studio.dreamys.prometheus.util.FileUtils;
+import studio.dreamys.prometheus.lunar.util.FileUtils;
 
 import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
 
 @Mixin(value = BadgeService.Stub.class, remap = false)
 public class MixinBadgeService$Stub {
