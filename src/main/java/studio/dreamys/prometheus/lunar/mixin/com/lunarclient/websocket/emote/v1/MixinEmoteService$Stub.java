@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.mixin.com.lunarclient.websocket.emote.v1;
+package studio.dreamys.prometheus.lunar.mixin.com.lunarclient.websocket.emote.v1;
 
 import com.google.protobuf.RpcCallback;
 import com.google.protobuf.RpcController;
@@ -12,12 +12,12 @@ import com.lunarclient.websocket.emote.v1.UseEmoteRequest;
 import com.lunarclient.websocket.emote.v1.UseEmoteResponse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import studio.dreamys.prometheus.util.FileUtils;
+import studio.dreamys.prometheus.lunar.util.FileUtils;
 
 import java.util.List;
 import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
 
 @Mixin(value = EmoteService.Stub.class, remap = false)
 public class MixinEmoteService$Stub {

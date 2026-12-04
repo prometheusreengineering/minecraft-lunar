@@ -1,6 +1,6 @@
 {
     "required": true,
-    "package": "studio.dreamys.prometheus.mixin",
+    "package": "studio.dreamys.prometheus.lunar.mixin",
     "compatibilityLevel": "JAVA_8",
     "mixins": [
         "com.lunarclient.websocket.badge.v1.MixinBadgeService$Stub",
