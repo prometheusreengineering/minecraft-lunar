@@ -4,13 +4,13 @@ Prometheus patch for Lunar Client: a set of Mixins that unlock every Lunar cosme
 
 ## Layout
 
-- `mixin/com/lunarclient/...` mirrors the package of the Lunar class each mixin targets. Mixin classes are named `Mixin<Target>`, with `$Stub` for a nested `Stub` class. Every mixin must be listed in `src/main/resources/prometheus.lunar.mixins.json` (`required: true`, `defaultRequire: 1`, so a missing target crashes on launch).
-- `util/FileUtils` holds our own state and the logger. Files are protobuf binaries under `OS.getConfigFolder()/lunar/`. That's `%APPDATA%/.minecraft/prometheus/lunar` on Windows, the same per-OS folders as essential on macOS/Linux, and it can be overridden with `PROMETHEUS_FOLDER`. Never use a path relative to the working directory, since Lunar's working directory changes with how it's launched. On startup, files from the old relative `prometheus/saved/` are copied over if missing.
+- Everything is under `studio.dreamys.prometheus.lunar`, so no other patch on the same class path can clash with it. `mixin/com/lunarclient/...` mirrors the package of the Lunar class each mixin targets. Mixin classes are named `Mixin<Target>`, with `$Stub` for a nested `Stub` class. Every mixin must be listed in `src/main/resources/prometheus.lunar.mixins.json` (`required: true`, `defaultRequire: 1`, so a missing target crashes on launch).
+- `util/FileUtils` holds our own state and the logger. Files are protobuf binaries under `OS.getConfigFolder()/lunar/` (`OS` is minecraft-lib's). That's `%APPDATA%/.minecraft/prometheus/lunar` on Windows, the same per-OS folders as essential on macOS/Linux, and it can be overridden with `PROMETHEUS_FOLDER`. Never use a path relative to the working directory, since Lunar's working directory changes with how it's launched. On startup, files from the old relative `prometheus/saved/` are copied over if missing.
   - `badge.bin`: the equipped badge ID as a 4-byte int; `-1` means no badge. Older files are a single byte (where `0xFF` meant `-1`), and `readBadge` still accepts them.
   - `outfits.bin`: length-delimited `Outfit` list. Every outfit gets a random `Uuid`, because Lunar keys outfits by id. A legacy single `outfit.bin` is read when `outfits.bin` doesn't exist yet.
   - `outfit_tree.bin`: the `OutfitTree`, i.e. the default outfit plus conditional ones. `fixOutfitTree` drops references to deleted outfits.
   - `emotes.bin` / `sprays.bin`: length-delimited `EquippedEmote` / `EquippedSpray` lists.
-- There are no loader entrypoints. Forge loads the mixin config through `META-INF/MANIFEST.MF` (`MixinTweaker`), and Fabric through `fabric.mod.json`. Mod id is `prometheus-lunar` in every descriptor (`fabric.mod.json`, `mcmod.info`, `mods.toml`); keep them in sync.
+- **No entry points or mod metadata.** The [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft)'s core adds the jar to the game's class path, registers `prometheus.lunar.mixins.json` and calls `PrometheusLunar` (a `PrometheusPatch` from minecraft-lib, declared in `META-INF/services`), which only logs: it runs before Lunar's classes load and must never touch them, `FileUtils` included (it uses Lunar's protobuf types). The manifest keeps `MixinConfigs` with `FMLModType: GAMELIBRARY` and `Automatic-Module-Name: prometheus.lunar`. minecraft-lib, Mixin, Guava and ASM are `provided`.
 
 ## How unlocking works (non-obvious)
 
@@ -45,7 +45,7 @@ Extract only the packages you need into a scratch dir first; the jar holds ~1870
 
 - Maven isn't on PATH on this machine (the Nix flake provides it elsewhere). To type-check without it, run `javac` against the mock jar plus the Mixin jar from `~/.m2`. Pass Windows paths (`cygpath -w`) in the classpath. Use `-proc:none`, since the Mixin annotation processor needs Guava, and `--release 8`. Use `-implicit:none -sourcepath ""` too, because the mock jar contains `.java` files that javac would otherwise try to compile:
   ```
-  javac -proc:none --release 8 -implicit:none -sourcepath "" -Xlint:-options -cp "lib/lunar.mock.jar;<m2>/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar" -d <out> $(find src/main/java -name "*.java")
+  javac -proc:none --release 8 -implicit:none -sourcepath "" -Xlint:-options -cp "lib/lunar.mock.jar;<m2>/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar;<m2>/ing/prometheusreengineer/minecraft/minecraft-lib/1.1.0/minecraft-lib-1.1.0.jar" -d <out> $(find src/main/java -name "*.java")
   ```
 - No test suite. For `FileUtils` round-trips, a throwaway harness on the mock jar classpath can call the real protobuf message classes. Set `PROMETHEUS_FOLDER` to a scratch dir so files don't land in the real save folder.
 - Code targets Java 8: no `var`, `List.of`, records, etc.
