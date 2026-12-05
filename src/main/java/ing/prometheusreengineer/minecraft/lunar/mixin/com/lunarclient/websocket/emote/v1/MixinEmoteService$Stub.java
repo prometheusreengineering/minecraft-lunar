@@ -10,9 +10,9 @@ import com.lunarclient.websocket.emote.v1.UpdateEquippedEmotesRequest;
 import com.lunarclient.websocket.emote.v1.UpdateEquippedEmotesResponse;
 import com.lunarclient.websocket.emote.v1.UseEmoteRequest;
 import com.lunarclient.websocket.emote.v1.UseEmoteResponse;
+import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 
 import java.util.List;
 

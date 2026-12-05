@@ -7,9 +7,9 @@ import com.lunarclient.websocket.badge.v1.EquipBadgeRequest;
 import com.lunarclient.websocket.badge.v1.EquipBadgeResponse;
 import com.lunarclient.websocket.badge.v1.LoginRequest;
 import com.lunarclient.websocket.badge.v1.LoginResponse;
+import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 
 import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 

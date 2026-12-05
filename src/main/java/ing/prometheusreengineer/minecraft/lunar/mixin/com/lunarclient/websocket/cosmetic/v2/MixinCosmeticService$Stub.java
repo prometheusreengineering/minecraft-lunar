@@ -16,10 +16,10 @@ import com.lunarclient.websocket.cosmetic.v2.SelectOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.SelectOutfitResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 
 import java.util.List;
 
@@ -120,7 +120,8 @@ public class MixinCosmeticService$Stub {
         }
         FileUtils.writeOutfits(outfits);
         FileUtils.writeOutfitTree(FileUtils.fixOutfitTree(outfitTree, outfits));
-        if (deleted == null) log.warn("outfit delete: not among the %d saved outfit(s), nothing deleted", outfits.size());
+        if (deleted == null)
+            log.warn("outfit delete: not among the %d saved outfit(s), nothing deleted", outfits.size());
         else log.info("outfit '%s': deleted, %d outfit(s) left", deleted, outfits.size());
 
         //create our own response
