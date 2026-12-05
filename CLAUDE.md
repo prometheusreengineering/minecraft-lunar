@@ -5,7 +5,7 @@ Prometheus patch for Lunar Client: a set of Mixins that unlock every Lunar cosme
 ## Layout
 
 - Everything is under `studio.dreamys.prometheus.lunar`, so no other patch on the same class path can clash with it. `mixin/com/lunarclient/...` mirrors the package of the Lunar class each mixin targets. Mixin classes are named `Mixin<Target>`, with `$Stub` for a nested `Stub` class. Every mixin must be listed in `src/main/resources/prometheus.lunar.mixins.json` (`required: true`, `defaultRequire: 1`, so a missing target crashes on launch).
-- `util/FileUtils` holds our own state and the logger. Files are protobuf binaries under `OS.getConfigFolder()/lunar/` (`OS` is minecraft-lib's). That's `%APPDATA%/.minecraft/prometheus/lunar` on Windows, the same per-OS folders as essential on macOS/Linux, and it can be overridden with `PROMETHEUS_FOLDER`. Never use a path relative to the working directory, since Lunar's working directory changes with how it's launched. On startup, files from the old relative `prometheus/saved/` are copied over if missing.
+- `util/FileUtils` holds our own state and the logger (`FileUtils.log`). Files are protobuf binaries under `OS.getConfigFolder()/lunar/` (`OS` is minecraft-lib's). That's `%APPDATA%/.minecraft/prometheus/lunar` on Windows, the same per-OS folders as essential on macOS/Linux, and it can be overridden with `PROMETHEUS_FOLDER`. Never use a path relative to the working directory, since Lunar's working directory changes with how it's launched. On startup, files from the old relative `prometheus/saved/` are copied over if missing.
   - `badge.bin`: the equipped badge ID as a 4-byte int; `-1` means no badge. Older files are a single byte (where `0xFF` meant `-1`), and `readBadge` still accepts them.
   - `outfits.bin`: length-delimited `Outfit` list. Every outfit gets a random `Uuid`, because Lunar keys outfits by id. A legacy single `outfit.bin` is read when `outfits.bin` doesn't exist yet.
   - `outfit_tree.bin`: the `OutfitTree`, i.e. the default outfit plus conditional ones. `fixOutfitTree` drops references to deleted outfits.
@@ -31,7 +31,7 @@ Prometheus patch for Lunar Client: a set of Mixins that unlock every Lunar cosme
 - Target only the **unobfuscated** packages: `com.lunarclient.websocket` (protobuf stubs/messages) and `com.google.protobuf`. `com.moonsworth.lunar` is ProGuard-obfuscated (`HHICICROOC...`-style names), and those names change between Lunar builds. When there is truly no unobfuscated hook, find the class by structure at runtime, as `StaffMods` does, instead of hardcoding obfuscated names.
 - Always use `remap = false`. The targets aren't Minecraft classes, so there are no mappings for them.
 - Before adding or changing a target, verify it exists in the current Lunar build. The jar is at `~/.lunarclient/offline/multiver/lunar.jar`; `lib/lunar.mock.jar` is a copy of it (check `lunarBuildData.txt` inside for the version). To inspect a class: `unzip` it, then `javap -p -c -cp <dir> <class> | grep <target>`.
-- Logging uses `java.util.logging` (`FileUtils.logger`). Lunar silences JUL, so `FileUtils` installs its own `ConsoleHandler`. Keep using that logger, not a new one.
+- Logging uses minecraft-lib's `Log` (`FileUtils.log`, `Log.get("lunar")`), never `java.util.logging`, which Lunar silences. Every line goes to the loader folder's `logs/lunar.log` and is echoed to the console. Messages are `String.format` patterns: pass values as arguments, and a trailing exception keeps its stack trace.
 
 ## Reading Lunar's code
 
