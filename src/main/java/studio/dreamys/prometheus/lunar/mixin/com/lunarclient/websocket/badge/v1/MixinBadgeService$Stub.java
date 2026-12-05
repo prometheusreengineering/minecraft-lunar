@@ -11,15 +11,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import studio.dreamys.prometheus.lunar.util.FileUtils;
 
-import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
 
 @Mixin(value = BadgeService.Stub.class, remap = false)
 public class MixinBadgeService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched badge service login request.");
+        log.info("Patched badge service login request.");
 
         //load equipped badge from file
         int badgeId = FileUtils.readBadge();
@@ -36,7 +35,7 @@ public class MixinBadgeService$Stub {
 
     @Overwrite
     public void equipBadge(RpcController rpcController, EquipBadgeRequest equipBadgeRequest, RpcCallback<EquipBadgeResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched badge service equip badge request.");
+        log.info("Patched badge service equip badge request.");
 
         //save equipped badge to file
         FileUtils.writeBadge(equipBadgeRequest.getBadgeId());

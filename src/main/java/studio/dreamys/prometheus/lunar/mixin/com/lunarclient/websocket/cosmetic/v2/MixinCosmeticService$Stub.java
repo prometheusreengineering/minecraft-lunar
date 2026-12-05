@@ -22,15 +22,14 @@ import studio.dreamys.prometheus.lunar.util.FileUtils;
 import studio.dreamys.prometheus.lunar.util.StaffMods;
 
 import java.util.List;
-import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
 
 @Mixin(value = CosmeticService.Stub.class, remap = false)
 public class MixinCosmeticService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched cosmetic service login request.");
+        log.info("Patched cosmetic service login request.");
 
         //lunar is fully loaded by the time it logs in, so this is a safe place to look for its staff mods
         StaffMods.unlock();
@@ -53,7 +52,7 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void createOutfit(RpcController rpcController, CreateOutfitRequest createOutfitRequest, RpcCallback<CreateOutfitResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched cosmetic service create outfit request.");
+        log.info("Patched cosmetic service create outfit request.");
 
         long now = System.currentTimeMillis();
         Timestamp timestamp = Timestamp.newBuilder()
@@ -86,7 +85,7 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void updateOutfit(RpcController rpcController, UpdateOutfitRequest updateOutfitRequest, RpcCallback<UpdateOutfitResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched cosmetic service update outfit request.");
+        log.info("Patched cosmetic service update outfit request.");
 
         Outfit outfit = updateOutfitRequest.getOutfit();
 
@@ -109,7 +108,7 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void deleteOutfit(RpcController rpcController, DeleteOutfitRequest deleteOutfitRequest, RpcCallback<DeleteOutfitResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched cosmetic service delete outfit request.");
+        log.info("Patched cosmetic service delete outfit request.");
 
         //remove outfit from file, along with any references to it
         List<Outfit> outfits = FileUtils.readOutfits();
@@ -133,7 +132,7 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void selectOutfit(RpcController rpcController, SelectOutfitRequest selectOutfitRequest, RpcCallback<SelectOutfitResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched cosmetic service select outfit request.");
+        log.info("Patched cosmetic service select outfit request.");
 
         //save outfit tree to file
         FileUtils.writeOutfitTree(selectOutfitRequest.getOutfitTree());
