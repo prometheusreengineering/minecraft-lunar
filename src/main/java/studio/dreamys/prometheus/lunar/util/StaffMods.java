@@ -20,9 +20,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
 
 /**
  * Lunar only makes staff mods (ex: Xray) available when a server sends Apollo's EnableStaffModsMessage, and takes them
@@ -52,12 +51,12 @@ public class StaffMods {
         executor.execute(() -> {
             List<StaffMod> staffMods = find();
             if (staffMods.isEmpty()) {
-                logger.log(Level.WARNING, "Could not find Lunar's staff mods, they will stay locked.");
+                log.warn("Could not find Lunar's staff mods, they will stay locked.");
                 executor.shutdown();
                 return;
             }
 
-            logger.log(Level.INFO, "Unlocking " + staffMods.size() + " staff mod(s).");
+            log.info("Unlocking %d staff mod(s).", staffMods.size());
 
             //lunar locks them again on every disconnect, so keep re-applying
             executor.scheduleWithFixedDelay(() -> {
@@ -93,7 +92,7 @@ public class StaffMods {
                 staffMods.addAll(fromClass(Class.forName(className, false, classLoader)));
             }
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to search for Lunar's staff mods.", e);
+            log.error("Failed to search for Lunar's staff mods.", e);
         }
 
         return staffMods;
@@ -210,7 +209,7 @@ public class StaffMods {
             } catch (Throwable e) {
                 //this runs every second, so only report it once
                 failed = true;
-                logger.log(Level.WARNING, "Failed to unlock staff mod.", e);
+                log.warn("Failed to unlock staff mod.", e);
             }
         }
     }

@@ -15,15 +15,14 @@ import org.spongepowered.asm.mixin.Overwrite;
 import studio.dreamys.prometheus.lunar.util.FileUtils;
 
 import java.util.List;
-import java.util.logging.Level;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.logger;
+import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
 
 @Mixin(value = EmoteService.Stub.class, remap = false)
 public class MixinEmoteService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched emote service login request.");
+        log.info("Patched emote service login request.");
 
         //load saved equipped emotes from file
         List<EquippedEmote> equippedEmotes = FileUtils.readEquippedEmotes();
@@ -40,7 +39,7 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void useEmote(RpcController rpcController, UseEmoteRequest useEmoteRequest, RpcCallback<UseEmoteResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched emote service use emote request.");
+        log.info("Patched emote service use emote request.");
 
         //create our own response
         UseEmoteResponse response = UseEmoteResponse.newBuilder()
@@ -53,7 +52,7 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void updateEquippedEmotes(RpcController rpcController, UpdateEquippedEmotesRequest updateEquippedEmotesRequest, RpcCallback<UpdateEquippedEmotesResponse> rpcCallback) {
-        logger.log(Level.INFO, "Patched emote service update equipped emotes request.");
+        log.info("Patched emote service update equipped emotes request.");
 
         //save equipped emotes to file
         FileUtils.writeEquippedEmotes(updateEquippedEmotesRequest.getEquippedEmotesList());
