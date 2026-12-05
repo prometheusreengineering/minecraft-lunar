@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.lunar.util;
+package ing.prometheusreengineer.minecraft.lunar.util;
 
 import ing.prometheusreengineer.minecraft.log.Log;
 

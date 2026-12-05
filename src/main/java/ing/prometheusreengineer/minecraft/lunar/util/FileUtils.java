@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.lunar.util;
+package ing.prometheusreengineer.minecraft.lunar.util;
 
 import com.lunarclient.common.v1.Uuid;
 import com.lunarclient.websocket.cosmetic.v2.Outfit;

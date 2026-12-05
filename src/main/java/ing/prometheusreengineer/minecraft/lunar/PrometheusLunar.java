@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.lunar;
+package ing.prometheusreengineer.minecraft.lunar;
 
 import ing.prometheusreengineer.minecraft.patch.PatchContext;
 import ing.prometheusreengineer.minecraft.patch.PrometheusPatch;
