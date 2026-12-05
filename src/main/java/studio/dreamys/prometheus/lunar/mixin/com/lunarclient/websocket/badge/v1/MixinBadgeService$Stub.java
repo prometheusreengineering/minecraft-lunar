@@ -17,7 +17,6 @@ import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 public class MixinBadgeService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("patched badge service login request");
 
         //load equipped badge from file
         int badgeId = FileUtils.readBadge();
@@ -30,13 +29,14 @@ public class MixinBadgeService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("badges login: unlocked all, restored badge %d", badgeId);
     }
 
     @Overwrite
     public void equipBadge(RpcController rpcController, EquipBadgeRequest equipBadgeRequest, RpcCallback<EquipBadgeResponse> rpcCallback) {
-        log.info("patched badge service equip badge request");
 
         //save equipped badge to file
         FileUtils.writeBadge(equipBadgeRequest.getBadgeId());
+        log.info("badge %d: equipped, saved", equipBadgeRequest.getBadgeId());
     }
 }

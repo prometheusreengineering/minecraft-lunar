@@ -29,7 +29,6 @@ import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 public class MixinCosmeticService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("patched cosmetic service login request");
 
         //lunar is fully loaded by the time it logs in, so this is a safe place to look for its staff mods
         StaffMods.unlock();
@@ -48,11 +47,11 @@ public class MixinCosmeticService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("cosmetics login: unlocked all, artist tools on, restored %d outfit(s)", outfits.size());
     }
 
     @Overwrite
     public void createOutfit(RpcController rpcController, CreateOutfitRequest createOutfitRequest, RpcCallback<CreateOutfitResponse> rpcCallback) {
-        log.info("patched cosmetic service create outfit request");
 
         long now = System.currentTimeMillis();
         Timestamp timestamp = Timestamp.newBuilder()
@@ -72,6 +71,7 @@ public class MixinCosmeticService$Stub {
         List<Outfit> outfits = FileUtils.readOutfits();
         outfits.add(outfit);
         FileUtils.writeOutfits(outfits);
+        log.info("outfit '%s': created, %d outfit(s) saved", outfit.getName(), outfits.size());
 
         //create our own response
         CreateOutfitResponse response = CreateOutfitResponse.newBuilder()
@@ -85,7 +85,6 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void updateOutfit(RpcController rpcController, UpdateOutfitRequest updateOutfitRequest, RpcCallback<UpdateOutfitResponse> rpcCallback) {
-        log.info("patched cosmetic service update outfit request");
 
         Outfit outfit = updateOutfitRequest.getOutfit();
 
@@ -104,22 +103,25 @@ public class MixinCosmeticService$Stub {
 
         //save outfits to file
         FileUtils.writeOutfits(outfits);
+        log.info("outfit '%s': %s with %d cosmetic(s), saved", outfit.getName(), replaced ? "updated" : "added", outfit.getCosmeticsCount());
     }
 
     @Overwrite
     public void deleteOutfit(RpcController rpcController, DeleteOutfitRequest deleteOutfitRequest, RpcCallback<DeleteOutfitResponse> rpcCallback) {
-        log.info("patched cosmetic service delete outfit request");
 
         //remove outfit from file, along with any references to it
         List<Outfit> outfits = FileUtils.readOutfits();
         OutfitTree outfitTree = FileUtils.readOutfitTree(outfits);
+        String deleted = null;
         for (int i = outfits.size() - 1; i >= 0; i--) {
             if (outfits.get(i).getId().equals(deleteOutfitRequest.getOutfitId())) {
-                outfits.remove(i);
+                deleted = outfits.remove(i).getName();
             }
         }
         FileUtils.writeOutfits(outfits);
         FileUtils.writeOutfitTree(FileUtils.fixOutfitTree(outfitTree, outfits));
+        if (deleted == null) log.warn("outfit delete: not among the %d saved outfit(s), nothing deleted", outfits.size());
+        else log.info("outfit '%s': deleted, %d outfit(s) left", deleted, outfits.size());
 
         //create our own response
         DeleteOutfitResponse response = DeleteOutfitResponse.newBuilder()
@@ -132,10 +134,10 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void selectOutfit(RpcController rpcController, SelectOutfitRequest selectOutfitRequest, RpcCallback<SelectOutfitResponse> rpcCallback) {
-        log.info("patched cosmetic service select outfit request");
 
         //save outfit tree to file
         FileUtils.writeOutfitTree(selectOutfitRequest.getOutfitTree());
+        log.info("outfit selection: saved");
 
         //create our own response
         SelectOutfitResponse response = SelectOutfitResponse.newBuilder()

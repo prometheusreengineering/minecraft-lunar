@@ -53,12 +53,12 @@ public class StaffMods {
         executor.execute(() -> {
             List<StaffMod> staffMods = find();
             if (staffMods.isEmpty()) {
-                log.warn("could not find lunar's staff mods, they stay locked");
+                log.warn("staff mods: none found in lunar's jar, they stay locked");
                 executor.shutdown();
                 return;
             }
 
-            log.info("unlocking %d staff mod(s)", staffMods.size());
+            log.info("staff mods: unlocked %d, re-applied every second", staffMods.size());
 
             //lunar locks them again on every disconnect, so keep re-applying
             executor.scheduleWithFixedDelay(() -> {
@@ -94,7 +94,7 @@ public class StaffMods {
                 staffMods.addAll(fromClass(Class.forName(className, false, classLoader)));
             }
         } catch (Throwable e) {
-            log.error("could not search for lunar's staff mods", e);
+            log.error("staff mods: search failed, most likely because lunar changed; they stay locked", e);
         }
 
         return staffMods;
@@ -211,7 +211,7 @@ public class StaffMods {
             } catch (Throwable e) {
                 //this runs every second, so only report it once
                 failed = true;
-                log.warn("could not unlock a staff mod", e);
+                log.error("staff mods: could not keep one unlocked, most likely because lunar changed", e);
             }
         }
     }
