@@ -10,9 +10,9 @@ import com.lunarclient.websocket.spray.v1.UpdateEquippedSpraysRequest;
 import com.lunarclient.websocket.spray.v1.UpdateEquippedSpraysResponse;
 import com.lunarclient.websocket.spray.v1.UseSprayRequest;
 import com.lunarclient.websocket.spray.v1.UseSprayResponse;
+import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 
 import java.util.List;
 
