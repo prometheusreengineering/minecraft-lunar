@@ -16,13 +16,13 @@ import studio.dreamys.prometheus.lunar.util.FileUtils;
 
 import java.util.List;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
+import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 
 @Mixin(value = SprayService.Stub.class, remap = false)
 public class MixinSprayService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("Patched spray service login request.");
+        log.info("patched spray service login request");
 
         //load saved equipped sprays from file
         List<EquippedSpray> equippedSprays = FileUtils.readEquippedSprays();
@@ -39,7 +39,7 @@ public class MixinSprayService$Stub {
 
     @Overwrite
     public void useSpray(RpcController rpcController, UseSprayRequest useSprayRequest, RpcCallback<UseSprayResponse> rpcCallback) {
-        log.info("Patched spray service use spray request.");
+        log.info("patched spray service use spray request");
 
         //create our own response
         UseSprayResponse response = UseSprayResponse.newBuilder()
@@ -52,7 +52,7 @@ public class MixinSprayService$Stub {
 
     @Overwrite
     public void updateEquippedSprays(RpcController rpcController, UpdateEquippedSpraysRequest updateEquippedSpraysRequest, RpcCallback<UpdateEquippedSpraysResponse> rpcCallback) {
-        log.info("Patched spray service update equipped sprays request.");
+        log.info("patched spray service update equipped sprays request");
 
         //save equipped sprays to file
         FileUtils.writeEquippedSprays(updateEquippedSpraysRequest.getEquippedSpraysList());

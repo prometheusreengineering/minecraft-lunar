@@ -1,6 +1,7 @@
 package studio.dreamys.prometheus.lunar.util;
 
 import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
+import ing.prometheusreengineer.minecraft.log.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -21,7 +22,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
 
 /**
  * Lunar only makes staff mods (ex: Xray) available when a server sends Apollo's EnableStaffModsMessage, and takes them
@@ -29,6 +29,8 @@ import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
  * by its structure at runtime and keep the flag set.
  */
 public class StaffMods {
+    private static final Log log = Log.get("lunar", "staff");
+
     //staff mod classes are tiny, this skips reading most of the jar
     private static final int MAX_CLASS_SIZE = 4096;
     private static final byte[] XRAY = "Xray".getBytes(StandardCharsets.UTF_8);
@@ -51,12 +53,12 @@ public class StaffMods {
         executor.execute(() -> {
             List<StaffMod> staffMods = find();
             if (staffMods.isEmpty()) {
-                log.warn("Could not find Lunar's staff mods, they will stay locked.");
+                log.warn("could not find lunar's staff mods, they stay locked");
                 executor.shutdown();
                 return;
             }
 
-            log.info("Unlocking %d staff mod(s).", staffMods.size());
+            log.info("unlocking %d staff mod(s)", staffMods.size());
 
             //lunar locks them again on every disconnect, so keep re-applying
             executor.scheduleWithFixedDelay(() -> {
@@ -92,7 +94,7 @@ public class StaffMods {
                 staffMods.addAll(fromClass(Class.forName(className, false, classLoader)));
             }
         } catch (Throwable e) {
-            log.error("Failed to search for Lunar's staff mods.", e);
+            log.error("could not search for lunar's staff mods", e);
         }
 
         return staffMods;
@@ -209,7 +211,7 @@ public class StaffMods {
             } catch (Throwable e) {
                 //this runs every second, so only report it once
                 failed = true;
-                log.warn("Failed to unlock staff mod.", e);
+                log.warn("could not unlock a staff mod", e);
             }
         }
     }

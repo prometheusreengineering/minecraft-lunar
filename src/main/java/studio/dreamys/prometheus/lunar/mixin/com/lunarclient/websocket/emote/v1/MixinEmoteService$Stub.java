@@ -16,13 +16,13 @@ import studio.dreamys.prometheus.lunar.util.FileUtils;
 
 import java.util.List;
 
-import static studio.dreamys.prometheus.lunar.util.FileUtils.log;
+import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 
 @Mixin(value = EmoteService.Stub.class, remap = false)
 public class MixinEmoteService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("Patched emote service login request.");
+        log.info("patched emote service login request");
 
         //load saved equipped emotes from file
         List<EquippedEmote> equippedEmotes = FileUtils.readEquippedEmotes();
@@ -39,7 +39,7 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void useEmote(RpcController rpcController, UseEmoteRequest useEmoteRequest, RpcCallback<UseEmoteResponse> rpcCallback) {
-        log.info("Patched emote service use emote request.");
+        log.info("patched emote service use emote request");
 
         //create our own response
         UseEmoteResponse response = UseEmoteResponse.newBuilder()
@@ -52,7 +52,7 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void updateEquippedEmotes(RpcController rpcController, UpdateEquippedEmotesRequest updateEquippedEmotesRequest, RpcCallback<UpdateEquippedEmotesResponse> rpcCallback) {
-        log.info("Patched emote service update equipped emotes request.");
+        log.info("patched emote service update equipped emotes request");
 
         //save equipped emotes to file
         FileUtils.writeEquippedEmotes(updateEquippedEmotesRequest.getEquippedEmotesList());
