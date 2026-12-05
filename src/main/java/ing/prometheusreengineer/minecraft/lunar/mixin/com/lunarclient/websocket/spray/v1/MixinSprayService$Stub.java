@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.lunar.mixin.com.lunarclient.websocket.spray.v1;
+package ing.prometheusreengineer.minecraft.lunar.mixin.com.lunarclient.websocket.spray.v1;
 
 import com.google.protobuf.RpcCallback;
 import com.google.protobuf.RpcController;
@@ -12,11 +12,11 @@ import com.lunarclient.websocket.spray.v1.UseSprayRequest;
 import com.lunarclient.websocket.spray.v1.UseSprayResponse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import studio.dreamys.prometheus.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 
 import java.util.List;
 
-import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
+import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 
 @Mixin(value = SprayService.Stub.class, remap = false)
 public class MixinSprayService$Stub {

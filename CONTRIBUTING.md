@@ -8,7 +8,7 @@ We patch Lunar's websocket RPC stubs (`com.lunarclient.websocket.*Service.Stub`)
 everything under `com.moonsworth.lunar` is obfuscated and changes between builds. The patch has no loader entry points
 or mod metadata: the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft) adds the jar
 to the game's class path, registers `prometheus.lunar.mixins.json` and calls
-[`PrometheusLunar`](src/main/java/studio/dreamys/prometheus/lunar/PrometheusLunar.java) (declared in
+[`PrometheusLunar`](src/main/java/ing/prometheusreengineer/minecraft/lunar/PrometheusLunar.java) (declared in
 `META-INF/services`), which must never touch Lunar's classes.
 
 Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in your pull request titles.

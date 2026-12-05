@@ -1,4 +1,4 @@
-package studio.dreamys.prometheus.lunar.mixin.com.lunarclient.websocket.cosmetic.v2;
+package ing.prometheusreengineer.minecraft.lunar.mixin.com.lunarclient.websocket.cosmetic.v2;
 
 import com.google.protobuf.RpcCallback;
 import com.google.protobuf.RpcController;
@@ -18,12 +18,12 @@ import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-import studio.dreamys.prometheus.lunar.util.FileUtils;
-import studio.dreamys.prometheus.lunar.util.StaffMods;
+import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
 
 import java.util.List;
 
-import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
+import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 
 @Mixin(value = CosmeticService.Stub.class, remap = false)
 public class MixinCosmeticService$Stub {
