@@ -1,10 +1,12 @@
-package studio.dreamys.prometheus.util;
+package ing.prometheusreengineer.minecraft.lunar.util;
 
 import com.lunarclient.common.v1.Uuid;
 import com.lunarclient.websocket.cosmetic.v2.Outfit;
 import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
 import com.lunarclient.websocket.emote.v1.EquippedEmote;
 import com.lunarclient.websocket.spray.v1.EquippedSpray;
+import ing.prometheusreengineer.minecraft.log.Log;
+import ing.prometheusreengineer.minecraft.util.os.OS;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -19,13 +22,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.logging.ConsoleHandler;
-import java.util.logging.Handler;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class FileUtils {
-    public static final Logger logger = Logger.getLogger("Prometheus");
+    public static final Log log = Log.get("lunar", "saves");
 
     //lunar has no badge equipped when the id is -1
     private static final int NO_BADGE = -1;
@@ -42,18 +41,11 @@ public class FileUtils {
     private static final Path spraysPath = basePath.resolve("sprays.bin");
 
     static {
-        //overwrite lunar's logger settings
-        Handler handlerObj = new ConsoleHandler();
-        handlerObj.setLevel(Level.ALL);
-        logger.addHandler(handlerObj);
-        logger.setLevel(Level.ALL);
-        logger.setUseParentHandlers(false);
-
         try {
             //create directories
             Files.createDirectories(basePath);
         } catch (IOException e) {
-            logger.log(Level.SEVERE, "Failed to create base directory: " + basePath, e);
+            log.warn("%s: could not create, nothing will be saved: %s", basePath, e.toString());
         }
 
         migrateLegacyFiles();
@@ -72,19 +64,29 @@ public class FileUtils {
             if (Files.exists(source) && !Files.exists(target)) {
                 try {
                     Files.copy(source, target);
-                    logger.log(Level.INFO, "Migrated " + source + " to " + target);
+                    log.info("%s: migrated to %s", source, target);
                 } catch (IOException e) {
-                    logger.log(Level.WARNING, "Failed to migrate " + source, e);
+                    log.warn("%s: could not migrate: %s", source, e.toString());
                 }
             }
         }
+    }
+
+    /**
+     * Reports a failed read or write of one of our files. A file that isn't there yet is normal; disk and format
+     * problems are one line; anything else (a changed Lunar) gets its stack trace.
+     */
+    private static void failed(Path file, String outcome, Throwable e) {
+        if (e instanceof NoSuchFileException) log.debug("%s: not saved yet", file.getFileName());
+        else if (e instanceof IOException) log.warn("%s: %s: %s", file.getFileName(), outcome, e.toString());
+        else log.error("%s: %s", file.getFileName(), outcome, e);
     }
 
     public static void writeBadge(int badgeId) {
         try (DataOutputStream os = new DataOutputStream(Files.newOutputStream(badgePath))) {
             os.writeInt(badgeId);
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to serialize badge to file.", e);
+            failed(badgePath, "could not save, the change is lost", e);
         }
     }
 
@@ -102,7 +104,7 @@ public class FileUtils {
                 badgeId = ByteBuffer.wrap(bytes).getInt();
             }
         } catch (Throwable e) {
-            logger.log(Level.WARNING, "Failed to deserialize badge from file.", e);
+            failed(badgePath, "unreadable, no badge equipped", e);
         }
 
         return badgeId;
@@ -122,7 +124,7 @@ public class FileUtils {
                 outfit.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to serialize outfit list to file.", e);
+            failed(outfitsPath, "could not save, the change is lost", e);
         }
     }
 
@@ -138,7 +140,7 @@ public class FileUtils {
                     }
                 }
             } catch (Throwable e) {
-                logger.log(Level.WARNING, "Failed to deserialize outfit list from file.", e);
+                failed(outfitsPath, "unreadable, starting with no outfits", e);
             }
         } else if (Files.exists(legacyOutfitPath)) {
             //legacy saves only hold a single outfit
@@ -149,7 +151,7 @@ public class FileUtils {
                         .mergeFrom(Outfit.parseFrom(is))
                         .build());
             } catch (Throwable e) {
-                logger.log(Level.WARNING, "Failed to deserialize legacy outfit from file.", e);
+                failed(legacyOutfitPath, "unreadable, skipped", e);
             }
         }
 
@@ -183,7 +185,7 @@ public class FileUtils {
         try (OutputStream os = Files.newOutputStream(outfitTreePath)) {
             outfitTree.writeTo(os);
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to serialize outfit tree to file.", e);
+            failed(outfitTreePath, "could not save, the change is lost", e);
         }
     }
 
@@ -194,7 +196,7 @@ public class FileUtils {
             try (InputStream is = Files.newInputStream(outfitTreePath)) {
                 outfitTree = OutfitTree.parseFrom(is);
             } catch (Throwable e) {
-                logger.log(Level.WARNING, "Failed to deserialize outfit tree from file.", e);
+                failed(outfitTreePath, "unreadable, starting with no outfit selected", e);
             }
         }
 
@@ -230,7 +232,7 @@ public class FileUtils {
                 emote.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to serialize equipped emote list to file.", e);
+            failed(emotesPath, "could not save, the change is lost", e);
         }
     }
 
@@ -245,7 +247,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            logger.log(Level.WARNING, "Failed to deserialize equipped emote list from file.", e);
+            failed(emotesPath, "unreadable, starting with no emotes equipped", e);
         }
 
         return equippedEmotes;
@@ -257,7 +259,7 @@ public class FileUtils {
                 spray.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            logger.log(Level.SEVERE, "Failed to serialize equipped spray list to file.", e);
+            failed(spraysPath, "could not save, the change is lost", e);
         }
     }
 
@@ -272,7 +274,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            logger.log(Level.WARNING, "Failed to deserialize equipped spray list from file.", e);
+            failed(spraysPath, "unreadable, starting with no sprays equipped", e);
         }
 
         return equippedSprays;
