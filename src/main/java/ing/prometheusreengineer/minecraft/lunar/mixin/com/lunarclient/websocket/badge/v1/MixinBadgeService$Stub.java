@@ -17,7 +17,6 @@ import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 public class MixinBadgeService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-
         //load equipped badge from file
         int badgeId = FileUtils.readBadge();
 
@@ -34,7 +33,6 @@ public class MixinBadgeService$Stub {
 
     @Overwrite
     public void equipBadge(RpcController rpcController, EquipBadgeRequest equipBadgeRequest, RpcCallback<EquipBadgeResponse> rpcCallback) {
-
         //save equipped badge to file
         FileUtils.writeBadge(equipBadgeRequest.getBadgeId());
         log.info("badge %d: equipped, saved", equipBadgeRequest.getBadgeId());

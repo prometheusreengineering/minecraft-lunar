@@ -22,7 +22,6 @@ import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 public class MixinEmoteService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-
         //load saved equipped emotes from file
         List<EquippedEmote> equippedEmotes = FileUtils.readEquippedEmotes();
 
@@ -39,7 +38,6 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void useEmote(RpcController rpcController, UseEmoteRequest useEmoteRequest, RpcCallback<UseEmoteResponse> rpcCallback) {
-
         //create our own response
         UseEmoteResponse response = UseEmoteResponse.newBuilder()
                 .setStatus(UseEmoteResponse.Status.STATUS_OK)
@@ -52,7 +50,6 @@ public class MixinEmoteService$Stub {
 
     @Overwrite
     public void updateEquippedEmotes(RpcController rpcController, UpdateEquippedEmotesRequest updateEquippedEmotesRequest, RpcCallback<UpdateEquippedEmotesResponse> rpcCallback) {
-
         //save equipped emotes to file
         FileUtils.writeEquippedEmotes(updateEquippedEmotesRequest.getEquippedEmotesList());
         log.info("equipped emotes: %d saved", updateEquippedEmotesRequest.getEquippedEmotesCount());
