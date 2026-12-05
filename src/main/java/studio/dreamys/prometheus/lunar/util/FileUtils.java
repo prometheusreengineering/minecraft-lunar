@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ public class FileUtils {
             //create directories
             Files.createDirectories(basePath);
         } catch (IOException e) {
-            log.error("could not create %s", basePath, e);
+            log.warn("%s: could not create, nothing will be saved: %s", basePath, e.toString());
         }
 
         migrateLegacyFiles();
@@ -63,19 +64,29 @@ public class FileUtils {
             if (Files.exists(source) && !Files.exists(target)) {
                 try {
                     Files.copy(source, target);
-                    log.info("migrated %s to %s", source, target);
+                    log.info("%s: migrated to %s", source, target);
                 } catch (IOException e) {
-                    log.warn("could not migrate %s", source, e);
+                    log.warn("%s: could not migrate: %s", source, e.toString());
                 }
             }
         }
+    }
+
+    /**
+     * Reports a failed read or write of one of our files. A file that isn't there yet is normal; disk and format
+     * problems are one line; anything else (a changed Lunar) gets its stack trace.
+     */
+    private static void failed(Path file, String outcome, Throwable e) {
+        if (e instanceof NoSuchFileException) log.debug("%s: not saved yet", file.getFileName());
+        else if (e instanceof IOException) log.warn("%s: %s: %s", file.getFileName(), outcome, e.toString());
+        else log.error("%s: %s", file.getFileName(), outcome, e);
     }
 
     public static void writeBadge(int badgeId) {
         try (DataOutputStream os = new DataOutputStream(Files.newOutputStream(badgePath))) {
             os.writeInt(badgeId);
         } catch (Throwable e) {
-            log.error("could not save badge", e);
+            failed(badgePath, "could not save, the change is lost", e);
         }
     }
 
@@ -93,7 +104,7 @@ public class FileUtils {
                 badgeId = ByteBuffer.wrap(bytes).getInt();
             }
         } catch (Throwable e) {
-            log.warn("could not read badge", e);
+            failed(badgePath, "unreadable, no badge equipped", e);
         }
 
         return badgeId;
@@ -113,7 +124,7 @@ public class FileUtils {
                 outfit.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("could not save outfit list", e);
+            failed(outfitsPath, "could not save, the change is lost", e);
         }
     }
 
@@ -129,7 +140,7 @@ public class FileUtils {
                     }
                 }
             } catch (Throwable e) {
-                log.warn("could not read outfit list", e);
+                failed(outfitsPath, "unreadable, starting with no outfits", e);
             }
         } else if (Files.exists(legacyOutfitPath)) {
             //legacy saves only hold a single outfit
@@ -140,7 +151,7 @@ public class FileUtils {
                         .mergeFrom(Outfit.parseFrom(is))
                         .build());
             } catch (Throwable e) {
-                log.warn("could not read legacy outfit", e);
+                failed(legacyOutfitPath, "unreadable, skipped", e);
             }
         }
 
@@ -174,7 +185,7 @@ public class FileUtils {
         try (OutputStream os = Files.newOutputStream(outfitTreePath)) {
             outfitTree.writeTo(os);
         } catch (Throwable e) {
-            log.error("could not save outfit tree", e);
+            failed(outfitTreePath, "could not save, the change is lost", e);
         }
     }
 
@@ -185,7 +196,7 @@ public class FileUtils {
             try (InputStream is = Files.newInputStream(outfitTreePath)) {
                 outfitTree = OutfitTree.parseFrom(is);
             } catch (Throwable e) {
-                log.warn("could not read outfit tree", e);
+                failed(outfitTreePath, "unreadable, starting with no outfit selected", e);
             }
         }
 
@@ -221,7 +232,7 @@ public class FileUtils {
                 emote.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("could not save equipped emote list", e);
+            failed(emotesPath, "could not save, the change is lost", e);
         }
     }
 
@@ -236,7 +247,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            log.warn("could not read equipped emote list", e);
+            failed(emotesPath, "unreadable, starting with no emotes equipped", e);
         }
 
         return equippedEmotes;
@@ -248,7 +259,7 @@ public class FileUtils {
                 spray.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("could not save equipped spray list", e);
+            failed(spraysPath, "could not save, the change is lost", e);
         }
     }
 
@@ -263,7 +274,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            log.warn("could not read equipped spray list", e);
+            failed(spraysPath, "unreadable, starting with no sprays equipped", e);
         }
 
         return equippedSprays;

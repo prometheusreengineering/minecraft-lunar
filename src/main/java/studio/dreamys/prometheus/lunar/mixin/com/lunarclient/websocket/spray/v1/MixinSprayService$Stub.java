@@ -22,7 +22,6 @@ import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 public class MixinSprayService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("patched spray service login request");
 
         //load saved equipped sprays from file
         List<EquippedSpray> equippedSprays = FileUtils.readEquippedSprays();
@@ -35,11 +34,11 @@ public class MixinSprayService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("sprays login: unlocked all, restored %d equipped spray(s)", equippedSprays.size());
     }
 
     @Overwrite
     public void useSpray(RpcController rpcController, UseSprayRequest useSprayRequest, RpcCallback<UseSprayResponse> rpcCallback) {
-        log.info("patched spray service use spray request");
 
         //create our own response
         UseSprayResponse response = UseSprayResponse.newBuilder()
@@ -48,13 +47,14 @@ public class MixinSprayService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("spray %d: used, allowed", useSprayRequest.getSprayId());
     }
 
     @Overwrite
     public void updateEquippedSprays(RpcController rpcController, UpdateEquippedSpraysRequest updateEquippedSpraysRequest, RpcCallback<UpdateEquippedSpraysResponse> rpcCallback) {
-        log.info("patched spray service update equipped sprays request");
 
         //save equipped sprays to file
         FileUtils.writeEquippedSprays(updateEquippedSpraysRequest.getEquippedSpraysList());
+        log.info("equipped sprays: %d saved", updateEquippedSpraysRequest.getEquippedSpraysCount());
     }
 }

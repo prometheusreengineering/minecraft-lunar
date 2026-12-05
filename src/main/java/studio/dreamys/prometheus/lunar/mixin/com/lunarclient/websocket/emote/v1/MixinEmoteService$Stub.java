@@ -22,7 +22,6 @@ import static studio.dreamys.prometheus.lunar.util.ServiceLog.log;
 public class MixinEmoteService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-        log.info("patched emote service login request");
 
         //load saved equipped emotes from file
         List<EquippedEmote> equippedEmotes = FileUtils.readEquippedEmotes();
@@ -35,11 +34,11 @@ public class MixinEmoteService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("emotes login: unlocked all, restored %d equipped emote(s)", equippedEmotes.size());
     }
 
     @Overwrite
     public void useEmote(RpcController rpcController, UseEmoteRequest useEmoteRequest, RpcCallback<UseEmoteResponse> rpcCallback) {
-        log.info("patched emote service use emote request");
 
         //create our own response
         UseEmoteResponse response = UseEmoteResponse.newBuilder()
@@ -48,13 +47,14 @@ public class MixinEmoteService$Stub {
 
         //let lunar handle the rest
         rpcCallback.run(response);
+        log.info("emote %d: used, allowed", useEmoteRequest.getEmoteId());
     }
 
     @Overwrite
     public void updateEquippedEmotes(RpcController rpcController, UpdateEquippedEmotesRequest updateEquippedEmotesRequest, RpcCallback<UpdateEquippedEmotesResponse> rpcCallback) {
-        log.info("patched emote service update equipped emotes request");
 
         //save equipped emotes to file
         FileUtils.writeEquippedEmotes(updateEquippedEmotesRequest.getEquippedEmotesList());
+        log.info("equipped emotes: %d saved", updateEquippedEmotesRequest.getEquippedEmotesCount());
     }
 }
