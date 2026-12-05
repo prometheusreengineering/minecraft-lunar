@@ -29,7 +29,6 @@ import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 public class MixinCosmeticService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-
         //lunar is fully loaded by the time it logs in, so this is a safe place to look for its staff mods
         StaffMods.unlock();
 
@@ -52,7 +51,6 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void createOutfit(RpcController rpcController, CreateOutfitRequest createOutfitRequest, RpcCallback<CreateOutfitResponse> rpcCallback) {
-
         long now = System.currentTimeMillis();
         Timestamp timestamp = Timestamp.newBuilder()
                 .setSeconds(now / 1000)
@@ -85,7 +83,6 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void updateOutfit(RpcController rpcController, UpdateOutfitRequest updateOutfitRequest, RpcCallback<UpdateOutfitResponse> rpcCallback) {
-
         Outfit outfit = updateOutfitRequest.getOutfit();
 
         //replace the outfit with the same id, or add it if we don't have it
@@ -108,7 +105,6 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void deleteOutfit(RpcController rpcController, DeleteOutfitRequest deleteOutfitRequest, RpcCallback<DeleteOutfitResponse> rpcCallback) {
-
         //remove outfit from file, along with any references to it
         List<Outfit> outfits = FileUtils.readOutfits();
         OutfitTree outfitTree = FileUtils.readOutfitTree(outfits);
@@ -135,7 +131,6 @@ public class MixinCosmeticService$Stub {
 
     @Overwrite
     public void selectOutfit(RpcController rpcController, SelectOutfitRequest selectOutfitRequest, RpcCallback<SelectOutfitResponse> rpcCallback) {
-
         //save outfit tree to file
         FileUtils.writeOutfitTree(selectOutfitRequest.getOutfitTree());
         log.info("outfit selection: saved");

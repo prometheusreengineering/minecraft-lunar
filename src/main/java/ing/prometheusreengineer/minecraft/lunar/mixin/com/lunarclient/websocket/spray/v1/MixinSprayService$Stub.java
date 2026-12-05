@@ -22,7 +22,6 @@ import static ing.prometheusreengineer.minecraft.lunar.util.ServiceLog.log;
 public class MixinSprayService$Stub {
     @Overwrite
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
-
         //load saved equipped sprays from file
         List<EquippedSpray> equippedSprays = FileUtils.readEquippedSprays();
 
@@ -39,7 +38,6 @@ public class MixinSprayService$Stub {
 
     @Overwrite
     public void useSpray(RpcController rpcController, UseSprayRequest useSprayRequest, RpcCallback<UseSprayResponse> rpcCallback) {
-
         //create our own response
         UseSprayResponse response = UseSprayResponse.newBuilder()
                 .setStatus(UseSprayResponse.Status.STATUS_OK)
@@ -52,7 +50,6 @@ public class MixinSprayService$Stub {
 
     @Overwrite
     public void updateEquippedSprays(RpcController rpcController, UpdateEquippedSpraysRequest updateEquippedSpraysRequest, RpcCallback<UpdateEquippedSpraysResponse> rpcCallback) {
-
         //save equipped sprays to file
         FileUtils.writeEquippedSprays(updateEquippedSpraysRequest.getEquippedSpraysList());
         log.info("equipped sprays: %d saved", updateEquippedSpraysRequest.getEquippedSpraysCount());
