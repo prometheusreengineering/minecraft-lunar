@@ -23,7 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public class FileUtils {
-    public static final Log log = Log.get("lunar");
+    public static final Log log = Log.get("lunar", "saves");
 
     //lunar has no badge equipped when the id is -1
     private static final int NO_BADGE = -1;
@@ -44,7 +44,7 @@ public class FileUtils {
             //create directories
             Files.createDirectories(basePath);
         } catch (IOException e) {
-            log.error("Failed to create base directory %s", basePath, e);
+            log.error("could not create %s", basePath, e);
         }
 
         migrateLegacyFiles();
@@ -63,9 +63,9 @@ public class FileUtils {
             if (Files.exists(source) && !Files.exists(target)) {
                 try {
                     Files.copy(source, target);
-                    log.info("Migrated %s to %s", source, target);
+                    log.info("migrated %s to %s", source, target);
                 } catch (IOException e) {
-                    log.warn("Failed to migrate %s", source, e);
+                    log.warn("could not migrate %s", source, e);
                 }
             }
         }
@@ -75,7 +75,7 @@ public class FileUtils {
         try (DataOutputStream os = new DataOutputStream(Files.newOutputStream(badgePath))) {
             os.writeInt(badgeId);
         } catch (Throwable e) {
-            log.error("Failed to serialize badge to file.", e);
+            log.error("could not save badge", e);
         }
     }
 
@@ -93,7 +93,7 @@ public class FileUtils {
                 badgeId = ByteBuffer.wrap(bytes).getInt();
             }
         } catch (Throwable e) {
-            log.warn("Failed to deserialize badge from file.", e);
+            log.warn("could not read badge", e);
         }
 
         return badgeId;
@@ -113,7 +113,7 @@ public class FileUtils {
                 outfit.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("Failed to serialize outfit list to file.", e);
+            log.error("could not save outfit list", e);
         }
     }
 
@@ -129,7 +129,7 @@ public class FileUtils {
                     }
                 }
             } catch (Throwable e) {
-                log.warn("Failed to deserialize outfit list from file.", e);
+                log.warn("could not read outfit list", e);
             }
         } else if (Files.exists(legacyOutfitPath)) {
             //legacy saves only hold a single outfit
@@ -140,7 +140,7 @@ public class FileUtils {
                         .mergeFrom(Outfit.parseFrom(is))
                         .build());
             } catch (Throwable e) {
-                log.warn("Failed to deserialize legacy outfit from file.", e);
+                log.warn("could not read legacy outfit", e);
             }
         }
 
@@ -174,7 +174,7 @@ public class FileUtils {
         try (OutputStream os = Files.newOutputStream(outfitTreePath)) {
             outfitTree.writeTo(os);
         } catch (Throwable e) {
-            log.error("Failed to serialize outfit tree to file.", e);
+            log.error("could not save outfit tree", e);
         }
     }
 
@@ -185,7 +185,7 @@ public class FileUtils {
             try (InputStream is = Files.newInputStream(outfitTreePath)) {
                 outfitTree = OutfitTree.parseFrom(is);
             } catch (Throwable e) {
-                log.warn("Failed to deserialize outfit tree from file.", e);
+                log.warn("could not read outfit tree", e);
             }
         }
 
@@ -221,7 +221,7 @@ public class FileUtils {
                 emote.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("Failed to serialize equipped emote list to file.", e);
+            log.error("could not save equipped emote list", e);
         }
     }
 
@@ -236,7 +236,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            log.warn("Failed to deserialize equipped emote list from file.", e);
+            log.warn("could not read equipped emote list", e);
         }
 
         return equippedEmotes;
@@ -248,7 +248,7 @@ public class FileUtils {
                 spray.writeDelimitedTo(os);
             }
         } catch (Throwable e) {
-            log.error("Failed to serialize equipped spray list to file.", e);
+            log.error("could not save equipped spray list", e);
         }
     }
 
@@ -263,7 +263,7 @@ public class FileUtils {
                 }
             }
         } catch (Throwable e) {
-            log.warn("Failed to deserialize equipped spray list from file.", e);
+            log.warn("could not read equipped spray list", e);
         }
 
         return equippedSprays;
