@@ -6,12 +6,12 @@ import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
 import com.lunarclient.websocket.emote.v1.EquippedEmote;
 import com.lunarclient.websocket.spray.v1.EquippedSpray;
 import ing.prometheusreengineer.minecraft.log.Log;
+import ing.prometheusreengineer.minecraft.util.io.AtomicFiles;
 import ing.prometheusreengineer.minecraft.util.os.OS;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -83,8 +83,8 @@ public class FileUtils {
     }
 
     public static void writeBadge(int badgeId) {
-        try (DataOutputStream os = new DataOutputStream(Files.newOutputStream(badgePath))) {
-            os.writeInt(badgeId);
+        try {
+            AtomicFiles.write(badgePath, out -> new DataOutputStream(out).writeInt(badgeId));
         } catch (Throwable e) {
             failed(badgePath, "could not save, the change is lost", e);
         }
@@ -119,10 +119,12 @@ public class FileUtils {
     }
 
     public static void writeOutfits(List<Outfit> outfits) {
-        try (OutputStream os = Files.newOutputStream(outfitsPath)) {
-            for (Outfit outfit : outfits) {
-                outfit.writeDelimitedTo(os);
-            }
+        try {
+            AtomicFiles.write(outfitsPath, out -> {
+                for (Outfit outfit : outfits) {
+                    outfit.writeDelimitedTo(out);
+                }
+            });
         } catch (Throwable e) {
             failed(outfitsPath, "could not save, the change is lost", e);
         }
@@ -182,8 +184,8 @@ public class FileUtils {
     }
 
     public static void writeOutfitTree(OutfitTree outfitTree) {
-        try (OutputStream os = Files.newOutputStream(outfitTreePath)) {
-            outfitTree.writeTo(os);
+        try {
+            AtomicFiles.write(outfitTreePath, outfitTree::writeTo);
         } catch (Throwable e) {
             failed(outfitTreePath, "could not save, the change is lost", e);
         }
@@ -227,10 +229,12 @@ public class FileUtils {
     }
 
     public static void writeEquippedEmotes(List<EquippedEmote> equippedEmotes) {
-        try (OutputStream os = Files.newOutputStream(emotesPath)) {
-            for (EquippedEmote emote : equippedEmotes) {
-                emote.writeDelimitedTo(os);
-            }
+        try {
+            AtomicFiles.write(emotesPath, out -> {
+                for (EquippedEmote emote : equippedEmotes) {
+                    emote.writeDelimitedTo(out);
+                }
+            });
         } catch (Throwable e) {
             failed(emotesPath, "could not save, the change is lost", e);
         }
@@ -254,10 +258,12 @@ public class FileUtils {
     }
 
     public static void writeEquippedSprays(List<EquippedSpray> equippedSprays) {
-        try (OutputStream os = Files.newOutputStream(spraysPath)) {
-            for (EquippedSpray spray : equippedSprays) {
-                spray.writeDelimitedTo(os);
-            }
+        try {
+            AtomicFiles.write(spraysPath, out -> {
+                for (EquippedSpray spray : equippedSprays) {
+                    spray.writeDelimitedTo(out);
+                }
+            });
         } catch (Throwable e) {
             failed(spraysPath, "could not save, the change is lost", e);
         }
