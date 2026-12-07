@@ -17,6 +17,7 @@ import com.lunarclient.websocket.cosmetic.v2.SelectOutfitResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -45,7 +46,7 @@ public class MixinCosmeticService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("cosmetics login: unlocked all, artist tools on, restored %d outfit(s)", outfits.size());
     }
 
@@ -78,7 +79,7 @@ public class MixinCosmeticService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
     }
 
     @Overwrite
@@ -126,7 +127,7 @@ public class MixinCosmeticService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
     }
 
     @Overwrite
@@ -141,6 +142,6 @@ public class MixinCosmeticService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
     }
 }
