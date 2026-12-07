@@ -115,7 +115,9 @@ def main(argv):
 
     lines = ["%s %s" % ("PASS" if ok else "FAIL", name) for name, ok in checks]
     if exited:
-        lines.append("The game exited early, with code %s" % game.returncode)
+        lines.append("The game exited early, with code %s; the last causes in its output:" % game.returncode)
+        causes = [line.strip() for line in read(run[1]) if line.strip().startswith("Caused by")]
+        lines += ["  " + line[:300] for line in causes[-5:]]
     lines += ["  " + line for line in problems[:20]]
     unanswered = sorted({line for line in record if line.startswith("rpc ") or line.startswith("http ")})
     if unanswered:
