@@ -126,6 +126,10 @@ def fetch(version, module, root):
     java = os.path.join(jre_dir, *jre["executablePathInArchive"])
     if lunar_os() == "win32" and not java.endswith(".exe"):
         java += ".exe"
+    # javaw.exe (Lunar's choice on Windows) has no console: the game's output would be lost.
+    console = os.path.join(os.path.dirname(java), "java.exe")
+    if java.endswith("javaw.exe") and os.path.isfile(console):
+        java = console
     os.chmod(java, 0o755)
 
     data["prometheus"] = {"version": version, "module": module, "java": os.path.abspath(java)}
