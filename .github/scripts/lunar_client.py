@@ -3,6 +3,8 @@
 
   fetch <version> <module> <dir>   ask Lunar's launch API for a build and download it into <dir>
   jar <version> <module> <file>     download only that build's lunar.jar to <file> (to compile the patch against)
+  targets                           print, as JSON, every version and mod loader Lunar ships that the patch can run in:
+                                    its Forge and Fabric modules (the others load no mods), releases only
   command <dir> [--jvm FILE]... [game args...]
                                     print the JVM command that starts it (one argument per line), with the JVM
                                     arguments in each FILE (one per line, e.g. lunar_fake.py's jvm.args) added
@@ -26,6 +28,8 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 LAUNCH_API = "https://api.lunarclientprod.com/launcher/launch"
+VERSIONS_API = "https://api.lunarclientprod.com/launcher/metadata/versions/lunar?branch=master"
+MOD_LOADERS = ("forge", "fabric")
 LAUNCHER_VERSION = "3.8.5"
 USER_AGENT = "Lunar Client Launcher v" + LAUNCHER_VERSION
 MAIN_CLASS = "com.moonsworth.lunar.genesis.Genesis"
@@ -138,6 +142,24 @@ def fetch(version, module, root):
     print("Lunar %s %s: %d artifacts in %s" % (version, module, len(data["launchTypeData"]["artifacts"]), root))
 
 
+def targets():
+    """What Lunar's launcher offers: each Minecraft version's modules. Release candidates, pre-releases and snapshots
+    ("26.4-rc-1") are left out."""
+    data = json.loads(request(VERSIONS_API))
+    found = []
+    for major in data["versions"]:
+        for version in major["subversions"]:
+            if not all(part.isdigit() for part in version["id"].split(".")):
+                continue
+            for module in version.get("modules", []):
+                if module["id"] in MOD_LOADERS:
+                    found.append({"version": version["id"], "module": module["id"]})
+    if not found:
+        raise SystemExit("Lunar's versions metadata lists no Forge or Fabric version")
+    found.sort(key=lambda target: ([int(part) for part in target["version"].split(".")], target["module"]))
+    print(json.dumps(found))
+
+
 def jar(version, module, target):
     data = launch_data(version, module)
     for artifact in data["launchTypeData"]["artifacts"]:
@@ -199,6 +221,8 @@ def command(root, extra):
 def main(argv):
     if len(argv) >= 4 and argv[0] == "fetch":
         fetch(argv[1], argv[2], argv[3])
+    elif argv == ["targets"]:
+        targets()
     elif len(argv) >= 4 and argv[0] == "jar":
         jar(argv[1], argv[2], argv[3])
     elif len(argv) >= 2 and argv[0] == "command":

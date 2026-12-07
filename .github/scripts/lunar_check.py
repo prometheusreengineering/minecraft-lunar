@@ -65,6 +65,8 @@ def start_game(command_file, output_file, cwd):
             raise SystemExit("no display and no xvfb-run")
         # LWJGL 2 (1.12.2 and older) lists display modes with the xrandr command, so RANDR must be on.
         args = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24 +extension GLX +extension RANDR +render"] + args
+        # Minecraft 26.3+ opens its window with SDL3, which needs EGL: Xvfb's GLX visuals aren't sRGB-capable.
+        env["SDL_VIDEO_FORCE_EGL"] = "1"
     flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     output = open(output_file, "w", encoding="utf-8", errors="replace")
     return subprocess.Popen(args, stdout=output, stderr=subprocess.STDOUT, cwd=cwd, env=env, **flags)
