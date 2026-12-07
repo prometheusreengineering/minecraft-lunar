@@ -1,7 +1,9 @@
 name: In game
 
-# Builds the patch, then starts Lunar Client with it on 1.8.9 Forge and 1.21.11 Fabric, headless on Linux and Windows,
-# and checks that it answers Lunar's cosmetics, emotes, sprays and badges logins itself (.github/scripts/lunar_check.py).
+# Builds the patch, then starts Lunar Client with it on every Forge and Fabric version Lunar ships, headless on Linux
+# and Windows, and checks that it answers Lunar's cosmetics, emotes, sprays and badges logins itself
+# (.github/scripts/lunar_check.py). The build job asks Lunar's launcher API for the versions (lunar_client.py targets),
+# so a version Lunar adds is tested from its next run on, and one it drops stops being tested.
 # Verity can't launch Lunar, so lunar_client.py fetches the game from Lunar's launch API and starts it the way Lunar's
 # launcher does.
 #
@@ -43,6 +45,8 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,6 +60,12 @@ jobs:
         run: python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
       - name: Build
         run: mvn -B package
+      - name: Find every version Lunar ships
+        id: targets
+        run: |
+          targets="$(python3 -I .github/scripts/lunar_client.py targets)"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo "Lunar's Forge and Fabric versions: $(jq -r 'map(.version + " " + .module) | join(", ")' <<< "$targets")" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: prometheus-lunar
@@ -94,9 +104,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        target:
-          - { version: "1.8.9", module: forge }
-          - { version: "1.21.11", module: fabric }
+        target: ${{ fromJSON(needs.build.outputs.targets) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
