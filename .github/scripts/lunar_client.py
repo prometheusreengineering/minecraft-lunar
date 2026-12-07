@@ -2,7 +2,9 @@
 """Lunar Client without its launcher, for CI.
 
   fetch <version> <module> <dir>   ask Lunar's launch API for a build and download it into <dir>
-  command <dir> [game args...]      print the JVM command that starts it (one argument per line)
+  command <dir> [--jvm FILE] [game args...]
+                                    print the JVM command that starts it (one argument per line), with the JVM
+                                    arguments in FILE (one per line, e.g. lunar_fake.py's jvm.args) added
 
 <version> is a Minecraft version (1.8.9, 1.21.11), <module> Lunar's loader for it (forge, fabric).
 Everything lives in <dir>, Lunar's data folder (-Dlunar.dataDir): launch.json, the jars and external files in
@@ -133,6 +135,11 @@ def fetch(version, module, root):
 
 def command(root, extra):
     root = os.path.abspath(root)
+    jvm = []
+    if extra[:1] == ["--jvm"] and len(extra) >= 2:
+        with open(extra[1]) as source:
+            jvm = [line.strip() for line in source if line.strip()]
+        extra = extra[2:]
     with open(os.path.join(root, "launch.json")) as source:
         data = json.load(source)
     meta = data["prometheus"]
@@ -144,7 +151,7 @@ def command(root, extra):
     os.makedirs(game_dir, exist_ok=True)
     os.makedirs(os.path.join(root, "mods"), exist_ok=True)
     minor = ".".join(meta["version"].split(".")[:2])
-    args = [meta["java"]] + data["jre"].get("extraArguments", []) + [
+    args = [meta["java"]] + data["jre"].get("extraArguments", []) + jvm + [
         "-Dlunar.dataDir=" + root,
         "-Dichor.fabric.localModPath=" + os.path.join(root, "mods"),
         "-Djava.library.path=" + os.path.join(root, "natives"),
