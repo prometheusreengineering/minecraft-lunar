@@ -36,11 +36,13 @@ SERVED = ["authenticator.lunarclientprod.com", "websocket.lunarclientprod.com", 
           "sessionserver.mojang.com"]
 # Hosts the game may reach for real, resolved at start and left out if they don't resolve. On a clean machine Lunar
 # first downloads the vanilla jar and the loader's libraries into ~/.minecraft (Mojang, Lunar's Maven cache, Maven
-# Central, Fabric's and Forge's Mavens), and Fabric API from Modrinth; it doesn't start if it can't.
+# Central, Fabric's and Forge's Mavens), and Fabric API from Modrinth; it doesn't start if it can't. From 26.3, authlib
+# looks its endpoints up in Mojang's public discovery document before the join (which still goes to sessionserver).
 PASSTHROUGH = ["textures.lunarclientcdn.com", "maven-cache.lunarclientprod.com", "cdn.modrinth.com",
                "launcher.mojang.com", "launchermeta.mojang.com", "piston-data.mojang.com", "piston-meta.mojang.com",
                "libraries.minecraft.net", "resources.download.minecraft.net", "repo1.maven.org", "maven.fabricmc.net",
-               "maven.minecraftforge.net", "files.minecraftforge.net"]
+               "maven.minecraftforge.net", "files.minecraftforge.net",
+               "discovery.minecraftservices.com"]
 PASSWORD = "prometheus"
 USERNAME = "PrometheusCI"
 
