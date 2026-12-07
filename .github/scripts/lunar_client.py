@@ -2,6 +2,7 @@
 """Lunar Client without its launcher, for CI.
 
   fetch <version> <module> <dir>   ask Lunar's launch API for a build and download it into <dir>
+  jar <version> <module> <file>     download only that build's lunar.jar to <file> (to compile the patch against)
   command <dir> [--jvm FILE]... [game args...]
                                     print the JVM command that starts it (one argument per line), with the JVM
                                     arguments in each FILE (one per line, e.g. lunar_fake.py's jvm.args) added
@@ -133,6 +134,19 @@ def fetch(version, module, root):
     print("Lunar %s %s: %d artifacts in %s" % (version, module, len(data["launchTypeData"]["artifacts"]), root))
 
 
+def jar(version, module, target):
+    data = launch_data(version, module)
+    for artifact in data["launchTypeData"]["artifacts"]:
+        if artifact["name"] == "lunar.jar":
+            body = download(artifact["url"], artifact.get("sha1"))
+            os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+            with open(target, "wb") as out:
+                out.write(body)
+            print("lunar.jar of Lunar %s %s: %s" % (version, module, target))
+            return
+    raise SystemExit("Lunar %s %s has no lunar.jar" % (version, module))
+
+
 def command(root, extra):
     root = os.path.abspath(root)
     jvm = []
@@ -181,6 +195,8 @@ def command(root, extra):
 def main(argv):
     if len(argv) >= 4 and argv[0] == "fetch":
         fetch(argv[1], argv[2], argv[3])
+    elif len(argv) >= 4 and argv[0] == "jar":
+        jar(argv[1], argv[2], argv[3])
     elif len(argv) >= 2 and argv[0] == "command":
         command(argv[1], argv[2:])
     else:
