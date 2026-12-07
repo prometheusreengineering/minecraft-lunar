@@ -1,0 +1,179 @@
+name: In game
+
+# Builds the patch, then starts Lunar Client with it on 1.8.9 Forge and 1.21.11 Fabric, headless on Linux and Windows,
+# and checks that it answers Lunar's cosmetics, emotes, sprays and badges logins itself (.github/scripts/lunar_check.py).
+# Verity can't launch Lunar, so lunar_client.py fetches the game from Lunar's launch API and starts it the way Lunar's
+# launcher does.
+#
+# No client signs in for real: the game gets a made-up account and signs in to LunarFake on loopback, which stands in
+# for Lunar's authenticator, its websocket and Mojang's session join (.github/scripts/lunar_fake.py). This workflow
+# needs no account, no token and no environment.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: &unaffected
+      # Nothing the build or the game run reads.
+      - "**.md"
+      - LICENSE
+      - .idea/**
+  pull_request:
+    paths-ignore: *unaffected
+  # Lunar ships client updates with no change here, so test daily too.
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its run in progress; other refs queue instead, so each one finishes.
+concurrency:
+  group: in-game-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The Prometheus loader the games start with: the patch has no entry points of its own. Built from this ref of
+  # prometheus-minecraft, so a loader fix can be tested here before it's released.
+  LOADER_REF: main
+  # The minecraft-lib the core ships (patches use the core's copy in game): the version the loader's pom asks for.
+  LIB_REF: v1.1.1
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      # The patch compiles against Lunar's own jar, the same for every version it ships.
+      - name: Fetch lunar.jar
+        run: python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
+      - name: Build
+        run: mvn -B package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prometheus-lunar
+          path: target/prometheus-*-lunar.jar
+          if-no-files-found: error
+      - uses: actions/checkout@v7
+        with:
+          repository: prometheusreengineering/minecraft-lib
+          ref: ${{ env.LIB_REF }}
+          path: lib-src
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: prometheusreengineering/prometheus-minecraft
+          ref: ${{ env.LOADER_REF }}
+          path: loader-src
+          persist-credentials: false
+      # Their tests run in their own repos.
+      - name: Build the Prometheus loader
+        run: |
+          mvn -B -f lib-src/pom.xml install -DskipTests -Dmaven.javadoc.skip=true -Dgpg.skip
+          mvn -B -f loader-src/pom.xml -pl stage0,core -am package -DskipTests
+          mkdir loader
+          cp loader-src/stage0/target/prometheus-*-minecraft.jar loader-src/core/target/prometheus-core.jar loader-src/patches.json loader/
+          echo "Prometheus loader from prometheus-minecraft@$LOADER_REF ($(git -C loader-src rev-parse --short HEAD)), minecraft-lib@$LIB_REF ($(git -C lib-src rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prometheus-loader
+          path: loader/
+          if-no-files-found: error
+
+  game:
+    name: ${{ matrix.target.version }} ${{ matrix.target.module }} (${{ matrix.os }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        target:
+          - { version: "1.8.9", module: forge }
+          - { version: "1.21.11", module: fabric }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ matrix.target.version }}
+      MODULE: ${{ matrix.target.module }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # LunarFake's javac and keytool. The game runs on the JRE Lunar ships for its version.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-lunar
+          path: patch
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - name: Pick Python
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then echo PY=python >> "$GITHUB_ENV"; else echo PY=python3 >> "$GITHUB_ENV"; fi
+      - name: Fetch Lunar Client
+        run: '"$PY" -I .github/scripts/lunar_client.py fetch "$VERSION" "$MODULE" lunar'
+      # LunarFake listens on 443 (the port wss:// and https:// URLs default to); the game renders with Mesa under Xvfb.
+      - name: Prepare Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
+      # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to Lunar's java.exe, where Windows
+      # looks for opengl32.dll first. Some releases ship builds without OpenGL, so MSVC first, then MinGW.
+      - name: Prepare Windows
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bin="$(dirname "$(cygpath -u "$(jq -r .prometheus.java lunar/launch.json)")")"
+          for pattern in '*-release-msvc.7z' '*-release-mingw.7z'; do
+            rm -rf mesa mesa.7z
+            gh release download --repo pal1000/mesa-dist-win --pattern "$pattern" --output mesa.7z || continue
+            7z x -y -omesa mesa.7z > /dev/null
+            if [ -f mesa/x64/opengl32.dll ]; then
+              cp mesa/x64/*.dll "$bin/"
+              echo "Mesa: $pattern of pal1000/mesa-dist-win's latest release" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "No Mesa build with OpenGL found" >&2
+          exit 1
+      - name: Put the loader and the patch in
+        run: '"$PY" -I .github/scripts/lunar_profile.py lunar patch/prometheus-*-lunar.jar loader'
+      - name: Start LunarFake
+        run: '"$PY" -I .github/scripts/lunar_fake.py start lunar'
+      - name: Run the game and check it
+        run: |
+          "$PY" -I .github/scripts/lunar_client.py command lunar --jvm lunar/fake/jvm.args --jvm lunar/prometheus.args > lunar/command.txt
+          "$PY" -I .github/scripts/lunar_check.py lunar lunar/prometheus 600 --run lunar/command.txt lunar/game.out
+      - name: Stop LunarFake
+        if: always()
+        run: '"$PY" -I .github/scripts/lunar_fake.py stop lunar'
+      # Everything in them is made up for the run: the account, the token, the installation ids.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ matrix.target.version }}-${{ matrix.target.module }}-${{ runner.os }}
+          path: |
+            lunar/game.out
+            lunar/game/logs/
+            lunar/fake/record.txt
+            lunar/fake/fake.log
+            lunar/prometheus/logs/
+          if-no-files-found: warn
