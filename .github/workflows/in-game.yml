@@ -128,12 +128,13 @@ jobs:
       - name: Fetch Lunar Client
         run: '"$PY" -I .github/scripts/lunar_client.py fetch "$VERSION" "$MODULE" lunar'
       # LunarFake listens on 443 (the port wss:// and https:// URLs default to); the game renders with Mesa under Xvfb.
+      # 1.8.9's LWJGL 2 crashes at startup without the xrandr command (x11-xserver-utils).
       - name: Prepare Linux
         if: runner.os == 'Linux'
         run: |
           sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
+          sudo apt-get install -y -qq xvfb x11-xserver-utils libgl1-mesa-dri libglx-mesa0 > /dev/null
       # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to Lunar's java.exe, where Windows
       # looks for opengl32.dll first. Some releases ship builds without OpenGL, so MSVC first, then MinGW.
       - name: Prepare Windows
