@@ -34,8 +34,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "lunar-fake", "LunarFake.java")
 SERVED = ["authenticator.lunarclientprod.com", "websocket.lunarclientprod.com", "api.lunarclientprod.com",
           "sessionserver.mojang.com"]
-# Hosts the game may reach for real: resolved at start, left out if they don't resolve.
-PASSTHROUGH = ["textures.lunarclientcdn.com", "launchermeta.mojang.com", "piston-meta.mojang.com",
+# Hosts the game may reach for real, resolved at start and left out if they don't resolve. Lunar downloads Fabric API
+# from Modrinth when the mods folder has none, and fails to start if it can't.
+PASSTHROUGH = ["textures.lunarclientcdn.com", "cdn.modrinth.com", "launchermeta.mojang.com", "piston-meta.mojang.com",
                "libraries.minecraft.net", "resources.download.minecraft.net"]
 PASSWORD = "prometheus"
 USERNAME = "PrometheusCI"
