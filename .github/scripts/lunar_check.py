@@ -63,7 +63,8 @@ def start_game(command_file, output_file, cwd):
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
             raise SystemExit("no display and no xvfb-run")
-        args = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + args
+        # LWJGL 2 (1.12.2 and older) lists display modes with the xrandr command, so RANDR must be on.
+        args = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24 +extension GLX +extension RANDR +render"] + args
     flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     output = open(output_file, "w", encoding="utf-8", errors="replace")
     return subprocess.Popen(args, stdout=output, stderr=subprocess.STDOUT, cwd=cwd, env=env, **flags)
