@@ -11,6 +11,7 @@ import com.lunarclient.websocket.spray.v1.UpdateEquippedSpraysResponse;
 import com.lunarclient.websocket.spray.v1.UseSprayRequest;
 import com.lunarclient.websocket.spray.v1.UseSprayResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
@@ -32,7 +33,7 @@ public class MixinSprayService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("sprays login: unlocked all, restored %d equipped spray(s)", equippedSprays.size());
     }
 
@@ -44,7 +45,7 @@ public class MixinSprayService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("spray %d: used, allowed", useSprayRequest.getSprayId());
     }
 

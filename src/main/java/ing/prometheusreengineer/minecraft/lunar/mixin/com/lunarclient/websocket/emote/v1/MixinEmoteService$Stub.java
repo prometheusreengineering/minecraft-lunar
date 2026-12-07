@@ -11,6 +11,7 @@ import com.lunarclient.websocket.emote.v1.UpdateEquippedEmotesResponse;
 import com.lunarclient.websocket.emote.v1.UseEmoteRequest;
 import com.lunarclient.websocket.emote.v1.UseEmoteResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
@@ -32,7 +33,7 @@ public class MixinEmoteService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("emotes login: unlocked all, restored %d equipped emote(s)", equippedEmotes.size());
     }
 
@@ -44,7 +45,7 @@ public class MixinEmoteService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("emote %d: used, allowed", useEmoteRequest.getEmoteId());
     }
 

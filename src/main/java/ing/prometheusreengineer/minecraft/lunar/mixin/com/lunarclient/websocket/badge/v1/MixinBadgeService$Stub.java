@@ -8,6 +8,7 @@ import com.lunarclient.websocket.badge.v1.EquipBadgeResponse;
 import com.lunarclient.websocket.badge.v1.LoginRequest;
 import com.lunarclient.websocket.badge.v1.LoginResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
@@ -27,7 +28,7 @@ public class MixinBadgeService$Stub {
                 .build();
 
         //let lunar handle the rest
-        rpcCallback.run(response);
+        Replies.reply(rpcCallback, response);
         log.info("badges login: unlocked all, restored badge %d", badgeId);
     }
 
