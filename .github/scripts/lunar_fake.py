@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Lunar's backend on loopback, so Lunar Client signs in on CI with no real account.
 
-  start <dir> [port]   set up <dir>/fake/ and start LunarFake in the background (port 443 by default)
-  stop <dir>           stop it
+  prepare <lunar.jar> <out>                  compile LunarFake against lunar.jar and make its certificates in <out>,
+                                             once for every game of a run (CI's build job)
+  start <dir> [port] [--prepared <out>]     set up <dir>/fake/ and start LunarFake in the background (port 443 by
+                                             default), with what prepare made in <out> if given
+  stop <dir>                                 stop it
 
 <dir> is the data folder lunar_client.py fetched into. start:
   - compiles .github/lunar-fake/LunarFake.java against the game's lunar.jar (needs a JDK's javac on PATH or in
     JAVA_HOME) and starts it, recording what the game asks for in <dir>/fake/record.txt;
   - makes a CA and a certificate for the hosts LunarFake serves (keytool), and a copy of the game JRE's cacerts that
     trusts the CA too;
+  (with --prepared, the classes and the certificate come from prepare instead: lunar.jar is the same for every
+  version, and the CA's key is gone once it has signed, so only the copy of cacerts is made per game)
   - writes a hosts file sending those hosts to 127.0.0.1, with every other name the game needs resolved now: Java reads
     only that file once jdk.net.hosts.file is set;
   - writes a made-up account to <dir>/settings/game/accounts.json: random ids, a dummy token valid for a week (Lunar
@@ -147,7 +152,20 @@ def compile_fake(fake, multiver):
     return os.pathsep.join([classes, lunar])
 
 
-def start(root, port):
+def prepare(lunar_jar, out):
+    """What start needs that's the same for every game: LunarFake's classes and the served hosts' certificate."""
+    os.makedirs(out, exist_ok=True)
+    shutil.copyfile(lunar_jar, os.path.join(out, "lunar.jar"))
+    compile_fake(out, out)
+    os.remove(os.path.join(out, "lunar.jar"))
+    certificates(out)
+    # the CA has signed the certificate: nothing needs its key, so it goes, and with it the power to sign another
+    for name in ("ca.p12", "server.csr", "server.pem"):
+        os.remove(os.path.join(out, name))
+    print("LunarFake prepared in %s" % out)
+
+
+def start(root, port, prepared=None):
     root = os.path.abspath(root)
     with open(os.path.join(root, "launch.json")) as source:
         game_java = json.load(source)["prometheus"]["java"]
@@ -155,8 +173,18 @@ def start(root, port):
     stop(root)
     os.makedirs(fake, exist_ok=True)
 
-    class_path = compile_fake(fake, os.path.join(root, "offline", "multiver"))
-    ca_pem, server_store = certificates(fake)
+    multiver = os.path.join(root, "offline", "multiver")
+    if prepared:
+        classes = os.path.join(fake, "classes")
+        shutil.rmtree(classes, ignore_errors=True)
+        shutil.copytree(os.path.join(prepared, "classes"), classes)
+        class_path = os.pathsep.join([classes, os.path.join(multiver, "lunar.jar")])
+        ca_pem, server_store = os.path.join(fake, "ca.pem"), os.path.join(fake, "server.p12")
+        for path in (ca_pem, server_store):
+            shutil.copyfile(os.path.join(prepared, os.path.basename(path)), path)
+    else:
+        class_path = compile_fake(fake, multiver)
+        ca_pem, server_store = certificates(fake)
     trust = truststore(fake, game_java, ca_pem)
     hosts = hosts_file(fake)
     profile = account(root)
@@ -212,8 +240,17 @@ def stop(root):
 
 
 def main(argv):
-    if len(argv) >= 2 and argv[0] == "start":
-        start(argv[1], int(argv[2]) if len(argv) > 2 else 443)
+    prepared = None
+    if "--prepared" in argv:
+        at = argv.index("--prepared")
+        if at + 1 >= len(argv):
+            raise SystemExit(__doc__)
+        prepared = argv[at + 1]
+        argv = argv[:at] + argv[at + 2:]
+    if len(argv) == 3 and argv[0] == "prepare" and prepared is None:
+        prepare(argv[1], argv[2])
+    elif 2 <= len(argv) <= 3 and argv[0] == "start":
+        start(argv[1], int(argv[2]) if len(argv) > 2 else 443, prepared)
     elif len(argv) == 2 and argv[0] == "stop":
         stop(argv[1])
     else:
