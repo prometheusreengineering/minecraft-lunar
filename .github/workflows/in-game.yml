@@ -199,14 +199,15 @@ jobs:
           sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
           if [ -n "$MISSING" ]; then
             echo "Installing: $MISSING"
-            if ! ls apt-debs/*.deb > /dev/null 2>&1 || ! sudo apt-get install -y -qq --no-download ./apt-debs/*.deb > /dev/null; then
+            # dpkg, not apt: apt resolves the files against the image's package lists and may want other versions
+            if ! ls apt-debs/*.deb > /dev/null 2>&1 || ! sudo dpkg -i apt-debs/*.deb > /dev/null; then
               rm -rf apt-debs
               mkdir -p apt-debs/partial
               sudo apt-get update -qq
               sudo apt-get install -y -qq --download-only -o Dir::Cache::archives="$PWD/apt-debs" $MISSING > /dev/null
               sudo rm -rf apt-debs/partial apt-debs/lock
               sudo chown -R "$USER" apt-debs
-              sudo apt-get install -y -qq ./apt-debs/*.deb > /dev/null
+              sudo dpkg -i apt-debs/*.deb > /dev/null
             fi
           fi
       # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to Lunar's java.exe, where Windows
