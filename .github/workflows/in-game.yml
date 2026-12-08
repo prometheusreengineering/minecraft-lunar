@@ -42,6 +42,39 @@ env:
   LIB_REF: v1.1.1
 
 jobs:
+  # What every game job would otherwise do itself, next to the build so the games don't wait longer.
+  setup:
+    name: Setup
+    runs-on: ubuntu-latest
+    outputs:
+      mesa: ${{ steps.mesa.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # LunarFake's classes and the certificate it serves, the same for every game (lunar.jar is): each game job only
+      # makes its copy of the game JRE's cacerts. The CA's key is deleted once it has signed (lunar_fake.py prepare).
+      - name: Prepare LunarFake
+        run: |
+          python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lunar.jar
+          python3 -I .github/scripts/lunar_fake.py prepare lunar.jar lunar-fake
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lunar-fake
+          path: lunar-fake/
+          if-no-files-found: error
+          retention-days: 1
+      # The Windows games' Mesa: its DLLs are cached by release (gh starts slowly on Windows, so it's looked up here).
+      - name: Find Mesa's latest release
+        id: mesa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view --repo pal1000/mesa-dist-win --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -60,16 +93,6 @@ jobs:
         run: python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
       - name: Build
         run: mvn -B package
-      # LunarFake's classes and the certificate it serves, the same for every game (lunar.jar is): each game job only
-      # makes its copy of the game JRE's cacerts. The CA's key is deleted once it has signed (lunar_fake.py prepare).
-      - name: Prepare LunarFake
-        run: python3 -I .github/scripts/lunar_fake.py prepare lib/lunar.mock.jar lunar-fake
-      - uses: actions/upload-artifact@v7
-        with:
-          name: lunar-fake
-          path: lunar-fake/
-          if-no-files-found: error
-          retention-days: 1
       - name: Find every version Lunar ships
         id: targets
         run: |
@@ -109,7 +132,7 @@ jobs:
 
   game:
     name: ${{ matrix.target.version }} ${{ matrix.target.module }} (${{ matrix.os }})
-    needs: build
+    needs: [setup, build]
     strategy:
       fail-fast: false
       matrix:
@@ -151,40 +174,55 @@ jobs:
         run: '"$PY" -I .github/scripts/lunar_client.py fetch "$VERSION" "$MODULE" lunar'
       # LunarFake listens on 443 (the port wss:// and https:// URLs default to); the game renders with Mesa under Xvfb.
       # 1.8.9's LWJGL 2 crashes at startup without the xrandr command (x11-xserver-utils); 26.3+ renders through
-      # SDL3 with EGL (libegl1, libegl-mesa0). The runner image has most of them: only what's missing is installed.
-      - name: Prepare Linux
+      # SDL3 with EGL (libegl1, libegl-mesa0). Only what the runner image lacks is installed, from .deb files cached by
+      # image version, so apt-get update runs only when the image or the list changes.
+      - name: Find what the runner image lacks
+        id: apt
         if: runner.os == 'Linux'
         run: |
-          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
           missing=""
           for package in xvfb x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0; do
             dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q "install ok installed" || missing="$missing $package"
           done
-          if [ -n "$missing" ]; then
-            echo "Installing:$missing"
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq $missing > /dev/null
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
+          echo "key=$ImageOS-$ImageVersion-$(echo $missing | tr ' ' '+')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: runner.os == 'Linux' && steps.apt.outputs.missing != ''
+        with:
+          path: apt-debs
+          key: apt-${{ steps.apt.outputs.key }}
+      - name: Prepare Linux
+        if: runner.os == 'Linux'
+        env:
+          MISSING: ${{ steps.apt.outputs.missing }}
+        run: |
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          if [ -n "$MISSING" ]; then
+            echo "Installing: $MISSING"
+            if ! ls apt-debs/*.deb > /dev/null 2>&1 || ! sudo apt-get install -y -qq --no-download ./apt-debs/*.deb > /dev/null; then
+              rm -rf apt-debs
+              mkdir -p apt-debs/partial
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq --download-only -o Dir::Cache::archives="$PWD/apt-debs" $MISSING > /dev/null
+              sudo rm -rf apt-debs/partial apt-debs/lock
+              sudo chown -R "$USER" apt-debs
+              sudo apt-get install -y -qq ./apt-debs/*.deb > /dev/null
+            fi
           fi
       # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to Lunar's java.exe, where Windows
       # looks for opengl32.dll first. Its x64 DLLs are cached by release, so a job downloads them only when a release
       # is new.
-      - name: Find Mesa's latest release
-        id: mesa
-        if: runner.os == 'Windows'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "tag=$(gh release view --repo pal1000/mesa-dist-win --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         if: runner.os == 'Windows'
         with:
           path: mesa-dlls
-          key: mesa-x64-${{ steps.mesa.outputs.tag }}
+          key: mesa-x64-${{ needs.setup.outputs.mesa }}
       # Some releases ship builds without OpenGL, so MSVC first, then MinGW.
       - name: Prepare Windows
         if: runner.os == 'Windows'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.mesa.outputs.tag }}
+          TAG: ${{ needs.setup.outputs.mesa }}
         run: |
           bin="$(dirname "$(cygpath -u "$(jq -r .prometheus.java lunar/launch.json)")")"
           if [ ! -f mesa-dlls/opengl32.dll ]; then
