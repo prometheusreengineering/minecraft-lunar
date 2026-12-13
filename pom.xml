@@ -83,6 +83,12 @@
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/lunar.mock.jar</systemPath>
         </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.3</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -103,6 +109,40 @@
                         <manifestFile>src/main/resources/META-INF/MANIFEST.MF</manifestFile>
                     </archive>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- Nothing a test does may reach the real Prometheus folder. -->
+                    <environmentVariables>
+                        <PROMETHEUS_FOLDER>${project.build.directory}/test-prometheus</PROMETHEUS_FOLDER>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+            <!-- Unit test coverage: target/jacoco.exec, reported to target/site/jacoco (index.html, jacoco.xml,
+                 jacoco.csv). prepare-agent sets argLine, which surefire picks up. CI adds the Windows run and the
+                 games (.github/scripts/coverage_report.py). -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
