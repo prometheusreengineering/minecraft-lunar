@@ -347,11 +347,12 @@ jobs:
         run: '"$PY" -I .github/scripts/lunar_fake.py start lunar 443 --prepared lunar-fake-prepared'
       # The agent serves its data on loopback (lunar_check.py's JACOCO_PORT): the game is killed when the check is
       # done, so it would never write it on exit. Only the patch's classes are measured; its mixins are merged into
-      # Lunar's classes, so the unit tests measure those.
+      # Lunar's classes, so the unit tests measure those. The game's class loaders change the patch's bytecode, so the
+      # agent also keeps the classes as the game ran them (classdumpdir): the data only matches those.
       - name: Add the JaCoCo agent
         run: |
-          agent="$("$PY" -I -c 'import os, sys; print(os.path.abspath(sys.argv[1]))' jacoco/jacocoagent.jar)"
-          echo "-javaagent:$agent=output=tcpserver,address=127.0.0.1,port=6300,includes=ing.prometheusreengineer.minecraft.lunar.*" > lunar/jacoco.args
+          abs() { "$PY" -I -c 'import os, sys; print(os.path.abspath(sys.argv[1]).replace(os.sep, "/"))' "$1"; }
+          echo "-javaagent:$(abs jacoco/jacocoagent.jar)=output=tcpserver,address=127.0.0.1,port=6300,classdumpdir=$(abs lunar/jacoco/classes),includes=ing.prometheusreengineer.minecraft.lunar.*" > lunar/jacoco.args
       - name: Run the game and check it
         run: |
           "$PY" -I .github/scripts/lunar_client.py command lunar --jvm lunar/fake/jvm.args --jvm lunar/prometheus.args --jvm lunar/jacoco.args > lunar/command.txt
@@ -372,7 +373,8 @@ jobs:
             lunar/fake/fake.log
             lunar/prometheus/logs/
           if-no-files-found: warn
-      # The checks as test cases, and the game's coverage. pr-report.yml reads the OS from the name's last part.
+      # The checks as test cases, and the game's coverage with its classes. pr-report.yml reads the OS from the name's
+      # last part.
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -380,11 +382,13 @@ jobs:
           path: |
             lunar/junit.xml
             lunar/game.exec
+            lunar/jacoco/classes/
           if-no-files-found: warn
 
   # One report from every run: unit tests on Linux and Windows and all the games, merged by source line
-  # (coverage_report.py). The job summary and the coverage-summary artifact hold the totals, the per-file table and
-  # the pull request's changed lines left uncovered; coverage-report is the HTML. Report only: it never fails.
+  # (coverage_report.py). Each game is reported against the classes it ran (game_coverage.py). The job summary and the
+  # coverage-summary artifact hold the totals, the per-file table and the pull request's changed lines left uncovered;
+  # coverage-report is the unit tests' HTML. Report only: it never fails.
   coverage:
     name: Coverage
     needs: [build, windows-tests, game]
@@ -420,13 +424,18 @@ jobs:
             runs+=(--run "$name=$xml")
           }
           shopt -s nullglob
-          linux=(artifacts/unit-linux/jacoco.exec); windows=(artifacts/unit-windows/jacoco.exec); games=(artifacts/games-*/game.exec)
+          linux=(artifacts/unit-linux/jacoco.exec); windows=(artifacts/unit-windows/jacoco.exec); games=(artifacts/games-*/)
           report "Unit (Linux)" reports/unit-linux.xml "${linux[@]}"
           report "Unit (Windows)" reports/unit-windows.xml "${windows[@]}"
-          report "Games (${#games[@]})" reports/games.xml "${games[@]}"
+          if [ ${#games[@]} -gt 0 ]; then
+            while IFS= read -r xml; do
+              xml="${xml%$'\r'}"
+              runs+=(--run "Games (${#games[@]})=$xml")
+            done < <(python3 -I .github/scripts/game_coverage.py "$cli" src/main/java reports/games "${games[@]}")
+          fi
           all=(reports/*.exec)
           java -jar "$cli" merge "${all[@]}" --destfile reports/all.exec > /dev/null
-          java -jar "$cli" report reports/all.exec --classfiles artifacts/classes --sourcefiles src/main/java --html coverage-report --name "minecraft-lunar" > /dev/null
+          java -jar "$cli" report reports/all.exec --classfiles artifacts/classes --sourcefiles src/main/java --html coverage-report --name "minecraft-lunar (unit tests)" > /dev/null
           diff=()
           if [ -n "$BASE" ]; then
             git diff --unified=0 "$BASE...$HEAD" -- src/main/java > reports/changes.diff
