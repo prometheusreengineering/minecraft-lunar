@@ -19,6 +19,7 @@ what the loader downloads; it doesn't load by itself.
 ## Features
 
 - Unlocks ALL cosmetics, emotes, sprays and badges.
+- Unlocks Lunar+: every plus icon color, the logo colors and cloth cloaks.
 - Unlocks restricted staff modules (ex: Xray) on every server.
 - Lightweight and non-invasive.
 - Compatible with all versions of Lunar Client.
