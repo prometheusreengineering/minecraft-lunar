@@ -4,6 +4,8 @@ The Prometheus' patch for Lunar Client.
 
 [![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
+[![In game](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-lunar/in-game.yml?branch=main&style=for-the-badge&label=In%20game)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/in-game.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/in-game.yml)
 
 ## Compatibility
 
