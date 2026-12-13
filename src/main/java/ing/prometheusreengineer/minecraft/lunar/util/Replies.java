@@ -83,7 +83,15 @@ public final class Replies {
                     continue;
                 }
                 String className = name.substring(0, name.length() - ".class".length()).replace('/', '.');
-                for (Method method : Class.forName(className, false, classLoader).getDeclaredMethods()) {
+                Method[] methods;
+                try {
+                    methods = Class.forName(className, false, classLoader).getDeclaredMethods();
+                } catch (LinkageError e) {
+                    // its methods name a class this class path doesn't have: whatever it is, it can't be called
+                    log.debug("replies: skipped %s: %s", className, e.toString());
+                    continue;
+                }
+                for (Method method : methods) {
                     int modifiers = method.getModifiers();
                     Class<?>[] parameters = method.getParameterTypes();
                     if (Modifier.isStatic(modifiers) && Modifier.isPublic(modifiers) && method.getReturnType() == void.class
