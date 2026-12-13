@@ -1,5 +1,6 @@
 package ing.prometheusreengineer.minecraft.lunar.util;
 
+import com.lunarclient.common.v1.Color;
 import com.lunarclient.common.v1.Uuid;
 import com.lunarclient.websocket.cosmetic.v2.Outfit;
 import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
@@ -39,6 +40,7 @@ public class FileUtils {
     private static final Path outfitTreePath = basePath.resolve("outfit_tree.bin");
     private static final Path emotesPath = basePath.resolve("emotes.bin");
     private static final Path spraysPath = basePath.resolve("sprays.bin");
+    private static final Path logoColorPath = basePath.resolve("logo_color.bin");
 
     static {
         try {
@@ -284,5 +286,28 @@ public class FileUtils {
         }
 
         return equippedSprays;
+    }
+
+    public static void writeLogoColor(Color logoColor) {
+        try {
+            AtomicFiles.write(logoColorPath, logoColor::writeTo);
+        } catch (Throwable e) {
+            failed(logoColorPath, "could not save, the change is lost", e);
+        }
+    }
+
+    public static Color readLogoColor() {
+        Color logoColor = LunarPlus.color(LunarPlus.PINK_LOGO);
+
+        try (InputStream is = Files.newInputStream(logoColorPath)) {
+            Color saved = Color.parseFrom(is);
+            //lunar only lets you pick a color it was offered, so one we no longer offer goes back to the default
+            if (LunarPlus.isLogoColor(saved.getColor())) logoColor = saved;
+            else log.info("%s: %s is no longer offered, using the default", logoColorPath.getFileName(), LunarPlus.hex(saved.getColor()));
+        } catch (Throwable e) {
+            failed(logoColorPath, "unreadable, using the default logo color", e);
+        }
+
+        return logoColor;
     }
 }
