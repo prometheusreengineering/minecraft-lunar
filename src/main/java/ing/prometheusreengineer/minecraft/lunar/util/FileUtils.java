@@ -34,7 +34,7 @@ public class FileUtils {
     //old saves were relative to the working directory, which changes with how lunar is launched
     private static final Path legacyPath = Paths.get("prometheus", "saved").toAbsolutePath();
 
-    private static final Path basePath = OS.getConfigFolder().resolve("lunar");
+    static final Path basePath = OS.getConfigFolder().resolve("lunar");
     private static final Path badgePath = basePath.resolve("badge.bin");
     private static final Path legacyOutfitPath = basePath.resolve("outfit.bin");
     private static final Path outfitsPath = basePath.resolve("outfits.bin");
@@ -52,10 +52,10 @@ public class FileUtils {
             log.warn("%s: could not create, nothing will be saved: %s", basePath, e.toString());
         }
 
-        migrateLegacyFiles();
+        migrateLegacyFiles(legacyPath);
     }
 
-    private static void migrateLegacyFiles() {
+    static void migrateLegacyFiles(Path legacyPath) {
         if (!Files.isDirectory(legacyPath) || legacyPath.equals(basePath)) {
             return;
         }
