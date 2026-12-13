@@ -17,6 +17,8 @@ import com.lunarclient.websocket.cosmetic.v2.SelectOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.SelectOutfitResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateLogoColorRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateLogoColorResponse;
+import com.lunarclient.websocket.cosmetic.v2.UpdateLunarPlusColorRequest;
+import com.lunarclient.websocket.cosmetic.v2.UpdateLunarPlusColorResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
@@ -41,6 +43,7 @@ public class MixinCosmeticService$Stub {
         List<Outfit> outfits = FileUtils.readOutfits();
         OutfitTree outfitTree = FileUtils.readOutfitTree(outfits);
         Color logoColor = FileUtils.readLogoColor();
+        UpdateLunarPlusColorRequest lunarPlus = FileUtils.readLunarPlus();
 
         //create our own response
         LoginResponse response = LoginResponse.newBuilder()
@@ -52,11 +55,17 @@ public class MixinCosmeticService$Stub {
                 .setLogoColor(logoColor)
                 .setSelectedLogoColor(logoColor)
                 .addAllAvailableLogoColors(LunarPlus.LOGO_COLORS)
+                //a plus color makes us lunar+ (cloth cloaks included), even while the plus itself is hidden
+                .setPlusColor(lunarPlus.getPlusColor())
+                .setPlusHidden(lunarPlus.getPlusHidden())
+                .addAllAvailableLunarPlusColors(LunarPlus.PLUS_COLORS)
                 .build();
 
         //let lunar handle the rest
         Replies.reply(rpcCallback, response);
-        log.info("cosmetics login: unlocked all, artist tools on, logo %s, restored %d outfit(s)", LunarPlus.hex(logoColor.getColor()), outfits.size());
+        log.info("cosmetics login: unlocked all, artist tools on, lunar+ %s%s, logo %s, restored %d outfit(s)",
+                LunarPlus.hex(lunarPlus.getPlusColor().getColor()), lunarPlus.getPlusHidden() ? " (hidden)" : "",
+                LunarPlus.hex(logoColor.getColor()), outfits.size());
     }
 
     @Overwrite
@@ -159,5 +168,13 @@ public class MixinCosmeticService$Stub {
         //save logo color to file
         FileUtils.writeLogoColor(updateLogoColorRequest.getLogoColor());
         log.info("logo color %s: equipped, saved", LunarPlus.hex(updateLogoColorRequest.getLogoColor().getColor()));
+    }
+
+    @Overwrite
+    public void updateLunarPlusColor(RpcController rpcController, UpdateLunarPlusColorRequest updateLunarPlusColorRequest, RpcCallback<UpdateLunarPlusColorResponse> rpcCallback) {
+        //save lunar+ color and visibility to file, lunar sends its current color along when hiding the plus
+        FileUtils.writeLunarPlus(updateLunarPlusColorRequest);
+        if (updateLunarPlusColorRequest.getPlusHidden()) log.info("lunar+ plus: hidden, saved");
+        else log.info("lunar+ color %s: equipped, saved", LunarPlus.hex(updateLunarPlusColorRequest.getPlusColor().getColor()));
     }
 }

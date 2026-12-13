@@ -4,6 +4,7 @@ import com.lunarclient.common.v1.Color;
 import com.lunarclient.common.v1.Uuid;
 import com.lunarclient.websocket.cosmetic.v2.Outfit;
 import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
+import com.lunarclient.websocket.cosmetic.v2.UpdateLunarPlusColorRequest;
 import com.lunarclient.websocket.emote.v1.EquippedEmote;
 import com.lunarclient.websocket.spray.v1.EquippedSpray;
 import ing.prometheusreengineer.minecraft.log.Log;
@@ -41,6 +42,7 @@ public class FileUtils {
     private static final Path emotesPath = basePath.resolve("emotes.bin");
     private static final Path spraysPath = basePath.resolve("sprays.bin");
     private static final Path logoColorPath = basePath.resolve("logo_color.bin");
+    private static final Path lunarPlusPath = basePath.resolve("lunar_plus.bin");
 
     static {
         try {
@@ -309,5 +311,33 @@ public class FileUtils {
         }
 
         return logoColor;
+    }
+
+    //the plus color and whether it's hidden, stored as lunar's own request to change them
+    public static void writeLunarPlus(UpdateLunarPlusColorRequest lunarPlus) {
+        try {
+            AtomicFiles.write(lunarPlusPath, lunarPlus::writeTo);
+        } catch (Throwable e) {
+            failed(lunarPlusPath, "could not save, the change is lost", e);
+        }
+    }
+
+    public static UpdateLunarPlusColorRequest readLunarPlus() {
+        UpdateLunarPlusColorRequest lunarPlus = UpdateLunarPlusColorRequest.getDefaultInstance();
+
+        try (InputStream is = Files.newInputStream(lunarPlusPath)) {
+            lunarPlus = UpdateLunarPlusColorRequest.parseFrom(is);
+        } catch (Throwable e) {
+            failed(lunarPlusPath, "unreadable, using the default lunar+ color", e);
+        }
+
+        //lunar only lets you pick a color it was offered, and turns lunar+ off without one
+        int rgb = lunarPlus.getPlusColor().getColor();
+        if (!LunarPlus.isPlusColor(rgb)) {
+            if (lunarPlus.hasPlusColor()) log.info("%s: %s is no longer offered, using the default", lunarPlusPath.getFileName(), LunarPlus.hex(rgb));
+            lunarPlus = lunarPlus.toBuilder().setPlusColor(LunarPlus.color(LunarPlus.DEFAULT_PLUS)).build();
+        }
+
+        return lunarPlus;
     }
 }
