@@ -3,6 +3,7 @@ package ing.prometheusreengineer.minecraft.lunar.mixin.com.lunarclient.websocket
 import com.google.protobuf.RpcCallback;
 import com.google.protobuf.RpcController;
 import com.google.protobuf.Timestamp;
+import com.lunarclient.common.v1.Color;
 import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
 import com.lunarclient.websocket.cosmetic.v2.CreateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.CreateOutfitResponse;
@@ -14,9 +15,12 @@ import com.lunarclient.websocket.cosmetic.v2.Outfit;
 import com.lunarclient.websocket.cosmetic.v2.OutfitTree;
 import com.lunarclient.websocket.cosmetic.v2.SelectOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.SelectOutfitResponse;
+import com.lunarclient.websocket.cosmetic.v2.UpdateLogoColorRequest;
+import com.lunarclient.websocket.cosmetic.v2.UpdateLogoColorResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.LunarPlus;
 import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +40,7 @@ public class MixinCosmeticService$Stub {
         //load saved outfits from file
         List<Outfit> outfits = FileUtils.readOutfits();
         OutfitTree outfitTree = FileUtils.readOutfitTree(outfits);
+        Color logoColor = FileUtils.readLogoColor();
 
         //create our own response
         LoginResponse response = LoginResponse.newBuilder()
@@ -43,11 +48,15 @@ public class MixinCosmeticService$Stub {
                 .setArtistTools(true)
                 .addAllOutfits(outfits)
                 .setOutfitTree(outfitTree)
+                //lunar draws our logo in this color, black when it's missing
+                .setLogoColor(logoColor)
+                .setSelectedLogoColor(logoColor)
+                .addAllAvailableLogoColors(LunarPlus.LOGO_COLORS)
                 .build();
 
         //let lunar handle the rest
         Replies.reply(rpcCallback, response);
-        log.info("cosmetics login: unlocked all, artist tools on, restored %d outfit(s)", outfits.size());
+        log.info("cosmetics login: unlocked all, artist tools on, logo %s, restored %d outfit(s)", LunarPlus.hex(logoColor.getColor()), outfits.size());
     }
 
     @Overwrite
@@ -143,5 +152,12 @@ public class MixinCosmeticService$Stub {
 
         //let lunar handle the rest
         Replies.reply(rpcCallback, response);
+    }
+
+    @Overwrite
+    public void updateLogoColor(RpcController rpcController, UpdateLogoColorRequest updateLogoColorRequest, RpcCallback<UpdateLogoColorResponse> rpcCallback) {
+        //save logo color to file
+        FileUtils.writeLogoColor(updateLogoColorRequest.getLogoColor());
+        log.info("logo color %s: equipped, saved", LunarPlus.hex(updateLogoColorRequest.getLogoColor().getColor()));
     }
 }
