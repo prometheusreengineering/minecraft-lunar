@@ -20,6 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
+import java.util.function.Supplier;
 import java.util.jar.JarFile;
 
 
@@ -36,14 +37,19 @@ public class StaffMods {
     private static final byte[] XRAY = "Xray".getBytes(StandardCharsets.UTF_8);
     private static final byte[] GET_ORDINAL = "getOrdinal".getBytes(StandardCharsets.UTF_8);
 
-    private static boolean started;
+    //package-private: tests set it so their logins don't scan lunar's jar
+    static boolean started;
 
     public static synchronized void unlock() {
         if (started) {
             return;
         }
         started = true;
+        start(StaffMods::find);
+    }
 
+    /** Finds the staff mods on a daemon thread with {@code finder}, then keeps them available. */
+    static ScheduledExecutorService start(Supplier<List<StaffMod>> finder) {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "Prometheus - Staff Mods");
             thread.setDaemon(true);
@@ -51,7 +57,7 @@ public class StaffMods {
         });
 
         executor.execute(() -> {
-            List<StaffMod> staffMods = find();
+            List<StaffMod> staffMods = finder.get();
             if (staffMods.isEmpty()) {
                 log.warn("staff mods: none found in lunar's jar, they stay locked");
                 executor.shutdown();
@@ -67,9 +73,10 @@ public class StaffMods {
                 }
             }, 0, 1, TimeUnit.SECONDS);
         });
+        return executor;
     }
 
-    private static List<StaffMod> find() {
+    static List<StaffMod> find() {
         List<StaffMod> staffMods = new ArrayList<>();
         ClassLoader classLoader = CosmeticService.class.getClassLoader();
 
@@ -104,7 +111,7 @@ public class StaffMods {
      * The staff mod class looks like: {@code public static final StaffMod XRAY = new StaffMod("Xray", 1);} with
      * {@code getName()}, {@code getOrdinal()} and an obfuscated boolean getter/setter for availability.
      */
-    private static List<StaffMod> fromClass(Class<?> clazz) throws ReflectiveOperationException {
+    static List<StaffMod> fromClass(Class<?> clazz) throws ReflectiveOperationException {
         List<StaffMod> staffMods = new ArrayList<>();
 
         try {
@@ -187,9 +194,9 @@ public class StaffMods {
         return false;
     }
 
-    private static class StaffMod {
-        private final Object instance;
-        private final Method getter;
+    static class StaffMod {
+        final Object instance;
+        final Method getter;
         private final Method setter;
         private boolean failed;
 

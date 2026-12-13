@@ -19,9 +19,13 @@ public final class Saves {
         return FileUtils.basePath;
     }
 
-    /** Empties the save folder and makes {@link Replies} run callbacks right away. */
+    /**
+     * Empties the save folder, makes {@link Replies} run callbacks right away, and keeps the cosmetics login from
+     * starting {@link StaffMods} (its real classes need the game).
+     */
     public static void reset() throws IOException {
         Replies.useHelper(null);
+        StaffMods.started = true;
         Path folder = folder();
         if (Files.exists(folder)) {
             List<Path> paths = new ArrayList<>();

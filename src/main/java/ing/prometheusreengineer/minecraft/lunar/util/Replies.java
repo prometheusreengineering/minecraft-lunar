@@ -50,6 +50,12 @@ public final class Replies {
         callback.run(response);
     }
 
+    /** Tests only: use {@code helper} instead of searching Lunar's jar; null runs callbacks on the calling thread. */
+    static synchronized void useHelper(Method helper) {
+        searched = true;
+        submit = helper;
+    }
+
     private static synchronized Method submit() {
         if (!searched) {
             searched = true;
@@ -58,7 +64,7 @@ public final class Replies {
         return submit;
     }
 
-    private static Method find() {
+    static Method find() {
         ClassLoader classLoader = CosmeticService.class.getClassLoader();
         List<Method> found = new ArrayList<>();
         try (JarFile jar = openLunarJar(classLoader)) {
