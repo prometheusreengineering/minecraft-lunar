@@ -1,0 +1,84 @@
+name: Bug report
+description: Something in Prometheus doesn't work, or breaks the game.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Bugs in Lunar Client itself go to Lunar, not here; check first that the problem goes
+        away without Prometheus.
+  - type: dropdown
+    id: feature
+    attributes:
+      label: What's affected?
+      multiple: true
+      options: [Cosmetics, Outfits, Emotes, Sprays, Badges, Lunar+ (plus color, logo color, cloth cloaks), Staff mods (Xray), The game doesn't start, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Equip a cosmetic
+        2. Restart the game
+        3. ...
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: 1.21.11
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      description: The one Lunar's launcher has selected for that version.
+      options: [Fabric, Forge, I don't know]
+    validations:
+      required: true
+  - type: input
+    id: prometheus
+    attributes:
+      label: Prometheus loader version
+      description: From the name of the loader's jar, e.g. `prometheus-2.0.2-minecraft.jar`. The loader keeps this patch up to date itself.
+      placeholder: 2.0.2
+    validations:
+      required: true
+  - type: input
+    id: lunar
+    attributes:
+      label: Lunar Client version
+      description: As Lunar's launcher shows it, if you can find it.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Attach `logs/lunar.log` from the Prometheus folder (`%APPDATA%\.minecraft\prometheus` on Windows,
+        `~/Library/Application Support/prometheus` on macOS, `~/.local/share/prometheus` on Linux). If the game
+        crashed, add the crash report too.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I'm on the latest Prometheus loader release.
+          required: true
+        - label: I searched the existing issues.
+          required: true

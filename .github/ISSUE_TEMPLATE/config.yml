@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help and questions
+    url: https://discord.gg/BFDWmPfmXg
+    about: Installing, setting up or using Prometheus. Ask on Discord.
