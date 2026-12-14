@@ -10,10 +10,13 @@ cosmetic, emote, spray and badge in your game, plus Lunar+ and staff mods.
 
 ## Compatibility
 
-| Loader | Versions |
-|:-------|----------|
-| Forge  | 1.8+     |
-| Fabric | 1.16+    |
+| Loader | Versions      |
+|:-------|---------------|
+| Forge  | 1.8.9, 1.12.2 |
+| Fabric | 1.16.5+       |
+
+That's every Forge and Fabric version Lunar Client ships. Its other versions load no mods, so
+Prometheus can't run there.
 
 > [!IMPORTANT]
 > This repo's releases aren't for you to download: they're for the
