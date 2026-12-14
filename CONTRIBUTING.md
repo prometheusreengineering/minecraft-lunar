@@ -13,6 +13,59 @@ to the game's class path, registers `prometheus.lunar.mixins.json` and calls
 
 Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in your pull request titles.
 
+### Building and testing
+
+You need JDK 21 or newer, Maven and Python 3 (`nix develop` provides JDK 21 and Maven). The code itself targets Java 8.
+Prometheus compiles against Lunar's own `lunar.jar`, which you put at `lib/lunar.mock.jar`; this downloads the current
+build from Lunar's launch API, the same way CI does:
+
+```bash
+python3 .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
+mvn -B package
+```
+
+`mvn package` builds `target/prometheus-*-lunar.jar`, runs the unit tests, and writes a coverage report to
+`target/site/jacoco`. Among the tests, `MixinTargetsTest` checks every `@Overwrite` against Lunar's bytecode, so it
+fails when a Lunar update moves a target. Lunar's API sometimes serves its canary build; if a test fails on that jar
+only (`gitBranch=canary` in its `lunarBuildData.txt`), download it again.
+
+On every pull request, CI also starts the patch in game on every Forge and Fabric version Lunar ships, on Linux and
+Windows, against a stand-in for Lunar's servers. No account is involved, so pull requests from forks run it too. The
+Tests, Games and Coverage checks on the pull request show the results, and the Coverage check marks the lines your
+change added that nothing ran.
+
+### Running it in game
+
+1. Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest)
+   in Lunar's mods folder for the version you test, e.g. `~/.lunarclient/profiles/1.21/mods/fabric-1.21.11/`.
+2. In Lunar's launcher settings, add this JVM argument, so the loader takes your build instead of downloading the
+   released patch:
+   ```
+   -Dprometheus.patch.minecraft-lunar.path=<this repo>/target/prometheus-<version>-lunar.jar
+   ```
+   Add `-Dprometheus.debug=true` for debug lines too.
+3. Start the game. The patch logs to `logs/lunar.log` in the Prometheus folder (`%APPDATA%\.minecraft\prometheus` on
+   Windows, `~/Library/Application Support/prometheus` on macOS, `~/.local/share/prometheus` on Linux), and keeps
+   what you equip in `lunar/` next to it.
+
+Remove the argument afterwards, or the loader keeps loading that jar.
+
+To run CI's in-game check on your machine instead, follow the four steps in [CLAUDE.md](CLAUDE.md#building--checking)
+(`lunar_client.py fetch`, `lunar_profile.py`, `lunar_fake.py`, `lunar_check.py`): they download Lunar into a folder of
+their own, so your own Lunar install isn't touched.
+
+### Mixins
+
+[CLAUDE.md](CLAUDE.md) has the details; the rules that matter most:
+
+- Target only `com.lunarclient.websocket` (the protobuf services and messages) and `com.google.protobuf`. Everything
+  under `com.moonsworth.lunar` is obfuscated, and its names change with every Lunar build.
+- Always use `remap = false`: the targets aren't Minecraft classes, so there are no mappings for them.
+- List every mixin in `src/main/resources/prometheus.lunar.mixins.json`, and check its target exists in the current
+  Lunar build (`javap -p` on the class in `lib/lunar.mock.jar`).
+- Answer a request by building the response and passing it to `Replies.reply(rpcCallback, response)`, never
+  `rpcCallback.run`: Lunar runs server replies on the game's main thread, and some callbacks must run there.
+
 ### AI
 
 The use of AI-generated code is allowed so long as
