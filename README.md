@@ -1,6 +1,7 @@
 # minecraft-lunar
 
-The Prometheus' patch for Lunar Client.
+A [Prometheus](https://github.com/prometheusreengineering/prometheus-minecraft) patch for Lunar Client that unlocks every
+cosmetic, emote, spray and badge in your game, plus Lunar+ and staff mods.
 
 [![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
@@ -14,21 +15,48 @@ The Prometheus' patch for Lunar Client.
 | Forge  | 1.8+     |
 | Fabric | 1.16+    |
 
-Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest). It
-downloads this patch (and keeps it up to date) when Lunar Client is running. The patch jar on this repo's releases is
-what the loader downloads; it doesn't load by itself.
+> [!IMPORTANT]
+> This repo's releases aren't for you to download: they're for the
+> [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest), which installs
+> them for you.
 
 ## Features
 
-- Unlocks ALL cosmetics, emotes, sprays and badges.
-- Unlocks Lunar+: every plus icon color, the logo colors and cloth cloaks.
-- Unlocks restricted staff modules (ex: Xray) on every server.
-- Lightweight and non-invasive.
-- Compatible with all versions of Lunar Client.
+- **Every cosmetic, emote, spray and badge unlocked**, so you can equip anything Lunar offers.
+- **Lunar+ unlocked**: every plus icon color, the logo colors and cloth cloaks.
+- **Staff mods on every server**, such as Xray, which Lunar normally enables only where a server allows it.
+- **What you equip is kept**: outfits, emotes, sprays, your badge and Lunar+ colors are saved on this computer and
+  come back after a restart.
+- **Checked on every Lunar version**: every Forge and Fabric version Lunar ships is started in game every day.
+
+> [!NOTE]
+> Everything is unlocked in your game only. Lunar's servers never see what you equip with Prometheus, so other players
+> don't either.
+
+## Files
+
+Prometheus keeps its files in one folder, shared by every launcher:
+
+| OS      | Folder                                                 |
+|:--------|--------------------------------------------------------|
+| Windows | `%APPDATA%\.minecraft\prometheus`                       |
+| macOS   | `~/Library/Application Support/prometheus`             |
+| Linux   | `~/.local/share/prometheus`, or under `$XDG_DATA_HOME`  |
+
+To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside it:
+
+| File                 | What it holds                                                                |
+|:---------------------|------------------------------------------------------------------------------|
+| `lunar/`             | What you equip: outfits, emotes, sprays, your badge, Lunar+ and logo colors.  |
+| `logs/lunar.log`     | What Prometheus did, and anything that went wrong. Attach it to bug reports.  |
 
 ## Disclaimer
 
 This project is intended for educational purposes only. We are not responsible for any damage caused by this project.
+
+Prometheus is not affiliated with or endorsed by Lunar Client or its developers. Lunar Client and its cosmetics belong
+to their owners. Using Prometheus may go against Lunar Client's terms of service: you use it at your own risk,
+including to your Lunar Client account.
 
 ## License
 
