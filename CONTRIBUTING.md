@@ -15,7 +15,7 @@ Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/
 
 ### Building and testing
 
-You need JDK 21 or newer, Maven and Python 3 (`nix develop` provides JDK 21 and Maven). The code itself targets Java 8.
+You need JDK 21 or newer, Maven and Python 3 (`nix develop` provides JDK 21 and Maven). The code itself targets Java 8, and the build checks it: a call to API newer than Java 8 fails to compile.
 Prometheus compiles against Lunar's own `lunar.jar`, which you put at `lib/lunar.mock.jar`; this downloads the current
 build from Lunar's launch API, the same way CI does:
 
