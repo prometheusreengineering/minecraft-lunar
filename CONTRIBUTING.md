@@ -66,6 +66,13 @@ their own, so your own Lunar install isn't touched.
 - Answer a request by building the response and passing it to `Replies.reply(rpcCallback, response)`, never
   `rpcCallback.run`: Lunar runs server replies on the game's main thread, and some callbacks must run there.
 
+### Releasing
+
+Write the release notes in `.github/release-notes/v<version>.md`, bump the version in `pom.xml` (`<version>-lunar`),
+commit, then push a tag like `v2.1.0`. The release workflow builds and tests that version (the tag sets it) and creates
+the GitHub release with the jar and those notes (GitHub's generated ones if the file is missing). The loader takes the
+first `.jar` of the latest release, so a release has exactly that one jar.
+
 ### AI
 
 The use of AI-generated code is allowed so long as
