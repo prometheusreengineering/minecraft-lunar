@@ -1,5 +1,5 @@
 {
-    "required": true,
+    "required": false,
     "package": "ing.prometheusreengineer.minecraft.lunar.mixin",
     "compatibilityLevel": "JAVA_8",
     "mixins": [
@@ -9,6 +9,6 @@
         "com.lunarclient.websocket.spray.v1.MixinSprayService$Stub"
     ],
     "injectors": {
-        "defaultRequire": 1
+        "defaultRequire": 0
 	}
 }

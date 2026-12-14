@@ -32,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Checks every mixin against the Lunar build in {@code lib/lunar.mock.jar} without starting a game: the config lists
  * exactly our mixins, each targets the Lunar class its package mirrors, and each {@code @Overwrite} matches a method of
- * that class. The config is {@code required} with {@code defaultRequire: 1}, so in game a mismatch crashes on launch:
- * a Lunar update that renames something fails here first.
+ * that class. The config isn't {@code required} ({@code defaultRequire: 0}), so in game a mismatch only skips that
+ * mixin and leaves its feature locked, without crashing: a Lunar update that renames something fails here instead.
  */
 class MixinTargetsTest {
     private static final ClassLoader LOADER = MixinTargetsTest.class.getClassLoader();
@@ -120,11 +120,11 @@ class MixinTargetsTest {
     }
 
     @Test
-    void theConfigListsEveryMixinAndRequiresThem() throws Exception {
+    void theConfigListsEveryMixinAndNeverCrashesTheGame() throws Exception {
         assertEquals(compiled(), configured());
         String json = config();
-        assertTrue(json.matches("(?s).*\"required\"\\s*:\\s*true.*"), "required: true");
-        assertTrue(json.matches("(?s).*\"defaultRequire\"\\s*:\\s*1\\b.*"), "defaultRequire: 1");
+        assertTrue(json.matches("(?s).*\"required\"\\s*:\\s*false.*"), "required: false");
+        assertTrue(json.matches("(?s).*\"defaultRequire\"\\s*:\\s*0\\b.*"), "defaultRequire: 0");
         assertTrue(json.matches("(?s).*\"package\"\\s*:\\s*\"" + Pattern.quote(PACKAGE) + "\".*"), "package");
     }
 

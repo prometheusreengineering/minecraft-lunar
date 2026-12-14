@@ -30,6 +30,8 @@ Prometheus can't run there.
 - **Staff mods on every server**, such as Xray, which Lunar normally enables only where a server allows it.
 - **What you equip is kept**: outfits, emotes, sprays, your badge and Lunar+ colors are saved on this computer and
   come back after a restart.
+- **Safe across Lunar updates**: if an update moves something Prometheus hooks into, that feature stays locked
+  instead of crashing your game.
 - **Checked on every Lunar version**: every Forge and Fabric version Lunar ships is started in game every day.
 
 > [!NOTE]
