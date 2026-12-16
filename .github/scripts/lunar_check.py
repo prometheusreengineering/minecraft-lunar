@@ -2,7 +2,7 @@
 """Checks a Lunar Client run against LunarFake, from outside the game.
 
   lunar_check.py <data dir> <prometheus folder> [seconds] [--run <command file> <output file>]
-                 [--junit <file> <name>] [--coverage <jacococli.jar> <exec file>]
+                 [--junit <file> <name>] [--coverage <jacococli.jar> <exec file>] [--self-test]
 
 With --run it starts the game itself, from <command file> (lunar_client.py command's output, one argument per line),
 with its output in <output file>, under Xvfb on Linux without a display, with Mesa's software OpenGL picked where it's
@@ -11,6 +11,12 @@ With --junit it also writes the checks as JUnit XML, one test case each, in a te
 --coverage it fetches the JaCoCo agent's data from the game (started with output=tcpserver on 127.0.0.1:%d) into
 <exec file> before stopping it: the game is killed, so the agent never writes it on exit.
 
+With --run and --self-test it starts the game twice, with the patch's self test (SelfTest.java). The first launch
+(-Dprometheus.lunar.selftest=write) makes a player's changes through Lunar's service stubs and locks the staff mods;
+the second (read), in the same folders, has to restore them. The second launch's output and coverage go next to the
+first's, with "-relaunch" in their names, and its checks are named "relaunch: ...". Each launch is judged on what it
+added to lunar.log and LunarFake's record, both of which keep growing.
+
 Waits up to [seconds] (300 by default) for the run to show, then passes or fails:
   - the game signed in: LunarFake's record (<data dir>/fake/record.txt) has the authenticator's success and the
     websocket's handshake;
@@ -18,7 +24,9 @@ Waits up to [seconds] (300 by default) for the run to show, then passes or fails
     LunarFake saw no RPC for those services, so none reached the server;
   - the cosmetics login made the player Lunar+ and sent a logo color (its "lunar+ #" and "logo #");
   - the patch found Lunar's staff mods and keeps them unlocked;
-  - the patch logged no WARN or ERROR.
+  - the patch logged no WARN or ERROR;
+  - with --self-test, the first launch saved every change and got its replies on the game's thread, the staff mods
+    came back after being locked, and the second launch's logins restored the saves.
 Exits 0 when all hold, 1 otherwise, with each check on its own line (and in $GITHUB_STEP_SUMMARY on Actions).
 """
 import os
@@ -49,9 +57,51 @@ def read(path):
         return []
 
 
-def results(root, folder):
-    record = read(os.path.join(root, "fake", "record.txt"))
-    log = read(os.path.join(folder, "logs", "lunar.log"))
+# What the self test's first launch saves (SelfTest.java's constants), as lunar.log shows it.
+SAVED = [
+    ("outfit created, updated and selected", ["outfit 'Prometheus CI': created",
+                                              "outfit 'Prometheus CI': updated with 2 cosmetic(s), saved",
+                                              "outfit selection: saved"]),
+    ("logo and Lunar+ colors saved", ["logo color #FFFFFF: equipped, saved", "lunar+ color #FFFF55: equipped, saved",
+                                      "lunar+ plus: hidden, saved"]),
+    ("badge, emotes and sprays saved", ["badge 3: equipped, saved", "equipped emotes: 2 saved",
+                                        "equipped sprays: 1 saved"]),
+    ("emote and spray used", ["emote 5: used, allowed", "spray 2: used, allowed"]),
+]
+# What the second launch's logins restore from those saves: Lunar's default outfit is saved along with ours.
+RESTORED = [
+    ("cosmetics login restored the outfits and colors",
+     ["cosmetics login: unlocked all, artist tools on, lunar+ #FFFF55 (hidden), logo #FFFFFF, restored 2 outfit(s)"]),
+    ("badges login restored the badge", ["badges login: unlocked all, restored badge 3"]),
+    ("emotes login restored the emotes", ["emotes login: unlocked all, restored 2 equipped emote(s)"]),
+    ("sprays login restored the sprays", ["sprays login: unlocked all, restored 1 equipped spray(s)"]),
+    ("the saves match what the first launch made", ["self test: saves restored"]),
+    ("the outfit was deleted", ["outfit 'Prometheus CI': deleted"]),
+]
+
+
+def logged(log, text):
+    return any(" %s" % text in line for line in log)
+
+
+def self_test_checks(log, mode):
+    if mode == "write":
+        checks = [("self test: " + name, all(logged(log, line) for line in lines)) for name, lines in SAVED]
+        replies = [line for line in log if " self test: 4 replies ran on " in line]
+        checks.append(("self test: replies ran on the game's thread",
+                       bool(replies) and not any("Prometheus - Self Test" in line for line in replies)))
+        checks.append(("self test: staff mods came back after being locked",
+                       any(" self test: locked " in line and " unlocked again " in line for line in log)))
+        checks.append(("self test: done", logged(log, "self test: write done")))
+        return checks
+    checks = [("self test: " + name, all(logged(log, line) for line in lines)) for name, lines in RESTORED]
+    checks.append(("self test: done", logged(log, "self test: read done")))
+    return checks
+
+
+def results(root, folder, start=(0, 0), mode=None):
+    record = read(os.path.join(root, "fake", "record.txt"))[start[0]:]
+    log = read(os.path.join(folder, "logs", "lunar.log"))[start[1]:]
     checks = [
         ("signed in to the fake authenticator", "auth success" in record),
         ("connected to the fake websocket", "handshake" in record),
@@ -65,14 +115,18 @@ def results(root, folder):
     checks.append(("cosmetics login made the player Lunar+ with a logo color",
                    any(" lunar+ #" in line and " logo #" in line for line in logins)))
     checks.append(("staff mods found and kept unlocked", any(" staff mods: unlocked " in line for line in log)))
+    if mode:
+        checks += self_test_checks(log, mode)
     problems = [line for line in log if " WARN " in line or " ERROR " in line]
     checks.append(("the patch logged no WARN or ERROR", not problems))
     return checks, record, problems
 
 
-def start_game(command_file, output_file, cwd):
+def start_game(command_file, output_file, cwd, jvm=()):
     with open(command_file, encoding="utf-8") as source:
         args = [line.rstrip("\r\n") for line in source if line.strip()]
+    # The first argument is Java: JVM options go right after it.
+    args = args[:1] + list(jvm) + args[1:]
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe")
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
@@ -137,22 +191,24 @@ def write_junit(path, suite, checks, details):
         out.write("\n".join(cases) + "\n</testsuite>\n")
 
 
-def main(argv):
+def suffixed(path, suffix):
+    stem, ext = os.path.splitext(path)
+    return stem + suffix + ext
+
+
+def launch(root, folder, seconds, run, coverage, mode, suffix):
+    """Starts the game (with --run) or watches one, until its checks settle; returns its report lines and result."""
     game = None
-    argv = list(argv)
-    run = option(argv, "--run")
-    junit = option(argv, "--junit")
-    coverage = option(argv, "--coverage")
-    if len(argv) < 2:
-        raise SystemExit(__doc__ % JACOCO_PORT)
-    root, folder = argv[0], argv[1]
-    deadline = time.time() + (float(argv[2]) if len(argv) > 2 else 300)
+    start = (len(read(os.path.join(root, "fake", "record.txt"))), len(read(os.path.join(folder, "logs", "lunar.log"))))
+    deadline = time.time() + seconds
+    output = suffixed(run[1], suffix) if run else None
     if run:
-        game = start_game(run[0], run[1], root)
+        jvm = ["-Dprometheus.lunar.selftest=" + mode] if mode else []
+        game = start_game(run[0], output, root, jvm)
     try:
         while True:
-            checks, record, problems = results(root, folder)
-            # Done once every login is in, or failed for sure (an RPC reached the server, the patch complained).
+            checks, record, problems = results(root, folder, start, mode)
+            # Done once every check holds, or failed for sure (an RPC reached the server, the patch complained).
             settled = all(ok for _, ok in checks) or any(
                 not ok for name, ok in checks if name.startswith("no ") or name.startswith("the patch"))
             if settled or time.time() > deadline or (game is not None and game.poll() is not None):
@@ -162,19 +218,41 @@ def main(argv):
         exited = game is not None and game.poll() is not None
         if game is not None:
             if coverage and not exited:
-                dump_coverage(coverage[0], coverage[1])
+                dump_coverage(coverage[0], suffixed(coverage[1], suffix))
             stop_game(game)
 
     lines = ["%s %s" % ("PASS" if ok else "FAIL", name) for name, ok in checks]
     if exited:
         lines.append("The game exited early, with code %s; the last causes in its output:" % game.returncode)
-        causes = [line.strip() for line in read(run[1]) if line.strip().startswith("Caused by")]
+        causes = [line.strip() for line in read(output) if line.strip().startswith("Caused by")]
         lines += ["  " + line[:300] for line in causes[-5:]]
     lines += ["  " + line for line in problems[:20]]
     unanswered = sorted({line for line in record if line.startswith("rpc ") or line.startswith("http ")})
     if unanswered:
         lines.append("Requests LunarFake left unanswered:")
         lines += ["  " + line for line in unanswered]
+    return checks, lines
+
+
+def main(argv):
+    argv = list(argv)
+    run = option(argv, "--run")
+    junit = option(argv, "--junit")
+    coverage = option(argv, "--coverage")
+    self_test = "--self-test" in argv
+    if self_test:
+        argv.remove("--self-test")
+    if len(argv) < 2 or (self_test and not run):
+        raise SystemExit(__doc__ % JACOCO_PORT)
+    root, folder = argv[0], argv[1]
+    seconds = float(argv[2]) if len(argv) > 2 else 300
+
+    checks, lines = launch(root, folder, seconds, run, coverage, "write" if self_test else None, "")
+    if self_test:
+        relaunch, more = launch(root, folder, seconds, run, coverage, "read", "-relaunch")
+        checks += [("relaunch: " + name, ok) for name, ok in relaunch]
+        lines += ["Relaunched:"] + ["  " + line for line in more]
+
     print("\n".join(lines))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
