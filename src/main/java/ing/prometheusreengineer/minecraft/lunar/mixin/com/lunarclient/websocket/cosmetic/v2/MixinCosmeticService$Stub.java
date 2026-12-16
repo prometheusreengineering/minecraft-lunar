@@ -24,6 +24,7 @@ import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import ing.prometheusreengineer.minecraft.lunar.util.LunarPlus;
 import ing.prometheusreengineer.minecraft.lunar.util.Replies;
+import ing.prometheusreengineer.minecraft.lunar.util.SelfTest;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -66,6 +67,9 @@ public class MixinCosmeticService$Stub {
         log.info("cosmetics login: unlocked all, artist tools on, lunar+ %s%s, logo %s, restored %d outfit(s)",
                 LunarPlus.hex(lunarPlus.getPlusColor().getColor()), lunarPlus.getPlusHidden() ? " (hidden)" : "",
                 LunarPlus.hex(logoColor.getColor()), outfits.size());
+
+        //ci only, does nothing without its system property
+        SelfTest.start();
     }
 
     @Overwrite
