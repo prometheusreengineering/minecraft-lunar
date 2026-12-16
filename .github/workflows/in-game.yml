@@ -389,6 +389,13 @@ jobs:
       - name: Stop LunarFake
         if: always()
         run: '"$PY" -I .github/scripts/lunar_fake.py stop lunar'
+      # A game whose job failed before the check ran (a failed download, the runner) leaves no result: it counts as
+      # failed in the Games check, the badges and Discord instead of dropping out of the count.
+      - name: Count the game if it didn't run
+        if: failure()
+        run: |
+          py="${PY:-python3}"; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I .github/scripts/pr_report.py missing-games --junit lunar/junit.xml --games "$VERSION $MODULE ($RUNNER_OS)"
       # Everything in them is made up for the run: the account, the token, the installation ids.
       - uses: actions/upload-artifact@v7
         if: always()
