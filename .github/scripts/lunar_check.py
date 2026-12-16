@@ -15,8 +15,8 @@ With --run and --self-test it starts the game twice, with the patch's self test 
 (-Dprometheus.lunar.selftest=write) makes a player's changes through Lunar's service stubs and locks the staff mods;
 the second (read), in the same folders, has to restore them. The second launch's output and coverage go next to the
 first's, with "-relaunch" in their names, its agent on the next port (the first's may not be free yet), and its checks
-are named "relaunch: ...". Each launch is judged on what it added to lunar.log and LunarFake's record, both of which
-keep growing.
+are named "relaunch: ...". Each launch is judged on what it added to LunarFake's record, which keeps growing, and
+to lunar.log, which each game moves to lunar.1.log first.
 
 Waits up to [seconds] (300 by default) for the run to show, then passes or fails:
   - the game signed in: LunarFake's record (<data dir>/fake/record.txt) has the authenticator's success and the
@@ -88,9 +88,10 @@ def logged(log, text):
 def self_test_checks(log, mode):
     if mode == "write":
         checks = [("self test: " + name, all(logged(log, line) for line in lines)) for name, lines in SAVED]
-        replies = [line for line in log if " self test: 4 replies ran on " in line]
+        # the message names the threads the replies ran on; the line's own thread is the self test's
+        replies = [line.split(" self test: 4 replies ran on ", 1)[1] for line in log if " self test: 4 replies ran on " in line]
         checks.append(("self test: replies ran on the game's thread",
-                       bool(replies) and not any("Prometheus - Self Test" in line for line in replies)))
+                       bool(replies) and not any("Prometheus - Self Test" in threads for threads in replies)))
         checks.append(("self test: staff mods came back after being locked",
                        any(" self test: locked " in line and " unlocked again " in line for line in log)))
         checks.append(("self test: done", logged(log, "self test: write done")))
@@ -100,9 +101,19 @@ def self_test_checks(log, mode):
     return checks
 
 
-def results(root, folder, start=(0, 0), mode=None):
+def log_start(folder):
+    """Where a launch's lines start in lunar.log: its length and first line now."""
+    log = read(os.path.join(folder, "logs", "lunar.log"))
+    return len(log), log[0] if log else None
+
+
+def results(root, folder, start=(0, (0, None)), mode=None):
     record = read(os.path.join(root, "fake", "record.txt"))[start[0]:]
-    log = read(os.path.join(folder, "logs", "lunar.log"))[start[1]:]
+    log = read(os.path.join(folder, "logs", "lunar.log"))
+    # Each game's first log line moves the last run's lunar.log to lunar.1.log: then all of it is this launch's.
+    length, first = start[1]
+    if log and log[0] == first:
+        log = log[length:]
     checks = [
         ("signed in to the fake authenticator", "auth success" in record),
         ("connected to the fake websocket", "handshake" in record),
@@ -203,7 +214,7 @@ def suffixed(path, suffix):
 def launch(root, folder, seconds, run, coverage, mode, suffix, port=JACOCO_PORT):
     """Starts the game (with --run) or watches one, until its checks settle; returns its report lines and result."""
     game = None
-    start = (len(read(os.path.join(root, "fake", "record.txt"))), len(read(os.path.join(folder, "logs", "lunar.log"))))
+    start = (len(read(os.path.join(root, "fake", "record.txt"))), log_start(folder))
     deadline = time.time() + seconds
     output = suffixed(run[1], suffix) if run else None
     if run:
