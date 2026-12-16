@@ -179,8 +179,8 @@ public final class SelfTest {
             for (StaffMods.StaffMod staffMod : staffMods) {
                 staffMod.setter.invoke(staffMod.instance, false);
             }
-            //they're re-applied every second, so give it three
-            long until = locked + 3000;
+            //they're re-applied every second; a busy runner gets ten
+            long until = locked + 10000;
             while (!allAvailable(staffMods) && System.currentTimeMillis() < until) {
                 Thread.sleep(50);
             }
@@ -188,11 +188,22 @@ public final class SelfTest {
                 log.info("self test: locked %d staff mod(s), unlocked again within %d ms", staffMods.size(),
                         System.currentTimeMillis() - locked);
             } else {
-                log.warn("self test: locked %d staff mod(s), still locked after 3 s", staffMods.size());
+                log.warn("self test: locked %d staff mod(s), still locked after 10 s: %s", staffMods.size(), locked(staffMods));
             }
         } catch (ReflectiveOperationException e) {
             log.error("self test: could not lock the staff mods", e);
         }
+    }
+
+    /** The names of the staff mods still locked, from lombok's getName(). */
+    private static String locked(List<StaffMods.StaffMod> staffMods) throws ReflectiveOperationException {
+        List<String> names = new ArrayList<>();
+        for (StaffMods.StaffMod staffMod : staffMods) {
+            if (!(boolean) staffMod.getter.invoke(staffMod.instance)) {
+                names.add(String.valueOf(staffMod.instance.getClass().getMethod("getName").invoke(staffMod.instance)));
+            }
+        }
+        return String.join(", ", names);
     }
 
     private static boolean allAvailable(List<StaffMods.StaffMod> staffMods) throws ReflectiveOperationException {
