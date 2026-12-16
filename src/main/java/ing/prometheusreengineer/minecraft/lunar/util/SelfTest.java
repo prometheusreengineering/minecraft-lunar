@@ -53,9 +53,10 @@ public final class SelfTest {
     static final int LOGO = LunarPlus.WHITE_LOGO;
     static final int PLUS = LunarPlus.PLUS_COLORS.get(1).getColor();
 
-    //how long lunar may take to run a reply on its main thread, and to start its staff mods
-    static long replyMillis = 10000;
-    static long staffModsMillis = 30000;
+    //how long lunar may take to run a reply on its main thread, and to start its staff mods: the logins come while the
+    //game is still loading, which on a ci runner's software rendering takes minutes, and replies wait for it
+    static long replyMillis = 180000;
+    static long staffModsMillis = 180000;
 
     private static boolean started;
 

@@ -50,8 +50,8 @@ class SelfTestTest {
     @AfterEach
     void restore() {
         StaffMods.found = null;
-        SelfTest.replyMillis = 10000;
-        SelfTest.staffModsMillis = 30000;
+        SelfTest.replyMillis = 180000;
+        SelfTest.staffModsMillis = 180000;
     }
 
     /** A service interface answered by our mixin, as in the game, where it overwrites the stub's methods. */
