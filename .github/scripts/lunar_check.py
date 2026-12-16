@@ -14,8 +14,9 @@ With --junit it also writes the checks as JUnit XML, one test case each, in a te
 With --run and --self-test it starts the game twice, with the patch's self test (SelfTest.java). The first launch
 (-Dprometheus.lunar.selftest=write) makes a player's changes through Lunar's service stubs and locks the staff mods;
 the second (read), in the same folders, has to restore them. The second launch's output and coverage go next to the
-first's, with "-relaunch" in their names, and its checks are named "relaunch: ...". Each launch is judged on what it
-added to lunar.log and LunarFake's record, both of which keep growing.
+first's, with "-relaunch" in their names, its agent on the next port (the first's may not be free yet), and its checks
+are named "relaunch: ...". Each launch is judged on what it added to lunar.log and LunarFake's record, both of which
+keep growing.
 
 Waits up to [seconds] (300 by default) for the run to show, then passes or fails:
   - the game signed in: LunarFake's record (<data dir>/fake/record.txt) has the authenticator's success and the
@@ -122,11 +123,14 @@ def results(root, folder, start=(0, 0), mode=None):
     return checks, record, problems
 
 
-def start_game(command_file, output_file, cwd, jvm=()):
+def start_game(command_file, output_file, cwd, jvm=(), port=JACOCO_PORT):
     with open(command_file, encoding="utf-8") as source:
         args = [line.rstrip("\r\n") for line in source if line.strip()]
     # The first argument is Java: JVM options go right after it.
     args = args[:1] + list(jvm) + args[1:]
+    # A relaunch's agent can't have the first game's port: it may not be free yet, and the agent then stops the JVM.
+    agent = "port=%d" % JACOCO_PORT
+    args = [arg.replace(agent, "port=%d" % port) if arg.startswith("-javaagent:") else arg for arg in args]
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe")
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
@@ -166,10 +170,10 @@ def option(argv, name):
     return values
 
 
-def dump_coverage(jacococli, destination):
+def dump_coverage(jacococli, destination, port=JACOCO_PORT):
     """Fetches the agent's data; a game that never started the agent leaves no file, which CI reports."""
     try:
-        subprocess.run(["java", "-jar", jacococli, "dump", "--address", "127.0.0.1", "--port", str(JACOCO_PORT),
+        subprocess.run(["java", "-jar", jacococli, "dump", "--address", "127.0.0.1", "--port", str(port),
                         "--destfile", destination, "--retry", "3"], stdout=subprocess.DEVNULL,
                        stderr=subprocess.STDOUT, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
@@ -196,7 +200,7 @@ def suffixed(path, suffix):
     return stem + suffix + ext
 
 
-def launch(root, folder, seconds, run, coverage, mode, suffix):
+def launch(root, folder, seconds, run, coverage, mode, suffix, port=JACOCO_PORT):
     """Starts the game (with --run) or watches one, until its checks settle; returns its report lines and result."""
     game = None
     start = (len(read(os.path.join(root, "fake", "record.txt"))), len(read(os.path.join(folder, "logs", "lunar.log"))))
@@ -204,7 +208,7 @@ def launch(root, folder, seconds, run, coverage, mode, suffix):
     output = suffixed(run[1], suffix) if run else None
     if run:
         jvm = ["-Dprometheus.lunar.selftest=" + mode] if mode else []
-        game = start_game(run[0], output, root, jvm)
+        game = start_game(run[0], output, root, jvm, port)
     try:
         while True:
             checks, record, problems = results(root, folder, start, mode)
@@ -218,7 +222,7 @@ def launch(root, folder, seconds, run, coverage, mode, suffix):
         exited = game is not None and game.poll() is not None
         if game is not None:
             if coverage and not exited:
-                dump_coverage(coverage[0], suffixed(coverage[1], suffix))
+                dump_coverage(coverage[0], suffixed(coverage[1], suffix), port)
             stop_game(game)
 
     lines = ["%s %s" % ("PASS" if ok else "FAIL", name) for name, ok in checks]
@@ -249,7 +253,7 @@ def main(argv):
 
     checks, lines = launch(root, folder, seconds, run, coverage, "write" if self_test else None, "")
     if self_test:
-        relaunch, more = launch(root, folder, seconds, run, coverage, "read", "-relaunch")
+        relaunch, more = launch(root, folder, seconds, run, coverage, "read", "-relaunch", JACOCO_PORT + 1)
         checks += [("relaunch: " + name, ok) for name, ok in relaunch]
         lines += ["Relaunched:"] + ["  " + line for line in more]
 
