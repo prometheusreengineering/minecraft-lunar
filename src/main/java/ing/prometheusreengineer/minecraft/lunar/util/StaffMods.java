@@ -39,6 +39,8 @@ public class StaffMods {
 
     //package-private: tests set it so their logins don't scan lunar's jar
     static boolean started;
+    //the staff mods being kept unlocked, once found: the self test locks them to check they come back
+    static volatile List<StaffMod> found;
 
     public static synchronized void unlock() {
         if (started) {
@@ -65,6 +67,7 @@ public class StaffMods {
             }
 
             log.info("staff mods: unlocked %d, re-applied every second", staffMods.size());
+            found = staffMods;
 
             //lunar locks them again on every disconnect, so keep re-applying
             executor.scheduleWithFixedDelay(() -> {
@@ -197,7 +200,7 @@ public class StaffMods {
     static class StaffMod {
         final Object instance;
         final Method getter;
-        private final Method setter;
+        final Method setter;
         private boolean failed;
 
         StaffMod(Object instance, Method getter, Method setter) {
