@@ -18,6 +18,10 @@ first's, with "-relaunch" in their names, its agent on the next port (the first'
 are named "relaunch: ...". Each launch is judged on what it added to LunarFake's record, which keeps growing, and
 to lunar.log, which each game moves to lunar.1.log first.
 
+With --run, a JVM crash writes its report (hs_err_pid<pid>.log) to <data dir>. A game that crashes in native code
+(Windows' access violation) before it signed in is started once more: on Windows runners it sometimes does while
+opening its window, before the patch has run. The crashed launch's output is kept, with "-crash" in its name.
+
 Waits up to [seconds] (300 by default) for the run to show, then passes or fails:
   - the game signed in: LunarFake's record (<data dir>/fake/record.txt) has the authenticator's success and the
     websocket's handshake;
@@ -40,6 +44,8 @@ from xml.sax.saxutils import escape, quoteattr
 
 # Where the game's JaCoCo agent serves its data (-javaagent:jacocoagent.jar=output=tcpserver,port=...).
 JACOCO_PORT = 6300
+# A Windows process's exit code when it dies of an access violation (EXCEPTION_ACCESS_VIOLATION).
+ACCESS_VIOLATION = 0xC0000005
 
 # The services the patch answers, as LunarFake records them and as lunar.log names them.
 SERVICES = {
@@ -137,8 +143,9 @@ def results(root, folder, start=(0, (0, None)), mode=None):
 def start_game(command_file, output_file, cwd, jvm=(), port=JACOCO_PORT):
     with open(command_file, encoding="utf-8") as source:
         args = [line.rstrip("\r\n") for line in source if line.strip()]
-    # The first argument is Java: JVM options go right after it.
-    args = args[:1] + list(jvm) + args[1:]
+    # The first argument is Java: JVM options go right after it. A crash's report goes where CI uploads it from.
+    error_file = "-XX:ErrorFile=" + os.path.join(os.path.abspath(cwd), "hs_err_pid%p.log")
+    args = args[:1] + [error_file] + list(jvm) + args[1:]
     # A relaunch's agent can't have the first game's port: it may not be free yet, and the agent then stops the JVM.
     agent = "port=%d" % JACOCO_PORT
     args = [arg.replace(agent, "port=%d" % port) if arg.startswith("-javaagent:") else arg for arg in args]
@@ -212,7 +219,19 @@ def suffixed(path, suffix):
 
 
 def launch(root, folder, seconds, run, coverage, mode, suffix, port=JACOCO_PORT):
-    """Starts the game (with --run) or watches one, until its checks settle; returns its report lines and result."""
+    """Starts the game (with --run) or watches one, once more if it crashes in native code before it signed in."""
+    checks, lines, crashed = attempt(root, folder, seconds, run, coverage, mode, suffix, port)
+    if not crashed:
+        return checks, lines
+    # Nothing of the patch ran before the sign-in, so the crash says nothing about it: keep its output, start again.
+    output = suffixed(run[1], suffix)
+    os.replace(output, suffixed(output, "-crash"))
+    checks, more, _ = attempt(root, folder, seconds, run, coverage, mode, suffix, port)
+    return checks, ["Crashed before it signed in, started again:"] + ["  " + line for line in lines] + more
+
+
+def attempt(root, folder, seconds, run, coverage, mode, suffix, port):
+    """One launch, until its checks settle; returns them, its report lines and whether it crashed before signing in."""
     game = None
     start = (len(read(os.path.join(root, "fake", "record.txt"))), log_start(folder))
     deadline = time.time() + seconds
@@ -246,7 +265,9 @@ def launch(root, folder, seconds, run, coverage, mode, suffix, port=JACOCO_PORT)
     if unanswered:
         lines.append("Requests LunarFake left unanswered:")
         lines += ["  " + line for line in unanswered]
-    return checks, lines
+    signed_in = dict(checks)["signed in to the fake authenticator"]
+    crashed = exited and game.returncode & 0xFFFFFFFF == ACCESS_VIOLATION and not signed_in
+    return checks, lines, crashed
 
 
 def main(argv):
