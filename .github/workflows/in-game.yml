@@ -382,7 +382,8 @@ jobs:
           abs() { "$PY" -I -c 'import os, sys; print(os.path.abspath(sys.argv[1]).replace(os.sep, "/"))' "$1"; }
           echo "-javaagent:$(abs jacoco/jacocoagent.jar)=output=tcpserver,address=127.0.0.1,port=6300,classdumpdir=$(abs lunar/jacoco/classes),includes=ing.prometheusreengineer.minecraft.lunar.*" > lunar/jacoco.args
       # Twice, with the patch's self test: the first launch makes a player's changes and locks the staff mods, the
-      # second has to restore the saves (lunar_check.py --self-test).
+      # second has to restore the saves (lunar_check.py --self-test). A launch that crashes in native code before it
+      # signed in, as games on Windows runners sometimes do while opening the window, is started once more.
       - name: Run the game and check it
         run: |
           "$PY" -I .github/scripts/lunar_client.py command lunar --jvm lunar/fake/jvm.args --jvm lunar/prometheus.args --jvm lunar/jacoco.args > lunar/command.txt
@@ -407,6 +408,8 @@ jobs:
           path: |
             lunar/game.out
             lunar/game-relaunch.out
+            lunar/game*-crash.out
+            lunar/hs_err_pid*.log
             lunar/game/logs/
             lunar/fake/record.txt
             lunar/fake/fake.log
