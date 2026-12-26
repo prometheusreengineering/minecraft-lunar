@@ -6,7 +6,7 @@ cosmetic, emote, spray and badge in your game, plus Lunar+ and staff mods.
 [![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
 [![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
-[![In game](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
+[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
 
 ## Compatibility
@@ -42,7 +42,7 @@ Prometheus can't run there.
 
 ## Files
 
-Prometheus keeps its files in one folder, shared by every launcher:
+Prometheus keeps its files in one folder, shared by every instance and launcher:
 
 | OS      | Folder                                                 |
 |:--------|--------------------------------------------------------|
@@ -55,7 +55,7 @@ To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside 
 | File                 | What it holds                                                                |
 |:---------------------|------------------------------------------------------------------------------|
 | `lunar/`             | What you equip: outfits, emotes, sprays, your badge, Lunar+ and logo colors. `gone.json` is what Lunar no longer offers. |
-| `logs/lunar.log`     | What Prometheus did, and anything that went wrong. Attach it to bug reports.  |
+| `logs/lunar.log`     | What Prometheus did, and anything it had to skip. Attach it to bug reports.  |
 
 ## Disclaimer
 
