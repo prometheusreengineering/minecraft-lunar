@@ -8,8 +8,7 @@
   "jvm": {
     "memoryMb": 3072,
     "args": [
-      "-XX:TieredStopAtLevel=1",
-      "-XX:+UseSerialGC"
+      "-XX:TieredStopAtLevel=1"
     ]
   },
   "display": { "mode": "headless" },
