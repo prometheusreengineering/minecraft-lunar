@@ -452,6 +452,9 @@ jobs:
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
+          # Verity's own number (6 on Linux, 5 on Windows) runs a hosted runner out of memory: a first start of Lunar also
+          # builds its class cache.
+          parallel: "3"
       # The checks as test cases, and the games' coverage. pr-report.yml reads the OS from the name's last part.
       - name: Collect the results
         if: always()
