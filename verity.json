@@ -8,7 +8,8 @@
   "jvm": {
     "memoryMb": 3072,
     "args": [
-      "-XX:TieredStopAtLevel=1"
+      "-XX:TieredStopAtLevel=1",
+      "-Dorg.lwjgl.system.SharedLibraryExtractPath=lwjgl"
     ]
   },
   "display": { "mode": "headless" },
