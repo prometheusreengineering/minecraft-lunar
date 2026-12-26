@@ -6,7 +6,7 @@
 Run from the repository root, with target/ (the patch), loader/ (stage 0, the core and patches.json) and replay/
 (minecraft-lunar-data's snapshot) from the build job already downloaded. The targets are the snapshot's
 lunar_client.py's (1.21.11-fabric), all of them by default. The ones named are also downloaded, into lunar/, with
-lunar-replay.jar, which starts them: a test job names the ones it runs, and planning needs none.
+lunar-launch.jar, which starts them: a test job names the ones it runs, and planning needs none.
 
 The game only gets stage 0 (verity.json's mods); the core and the patch come from the paths below, as
 -Dprometheus.core.path and -Dprometheus.patch.minecraft-lunar.path, and the core reads patches.json from the
@@ -40,7 +40,7 @@ def lunar_client(*arguments):
 
 def fetch(targets):
     print(lunar_client("fetch", "lunar", *targets), end="")
-    shutil.copy("replay/lunar-replay.jar", "lunar/lunar-replay.jar")
+    shutil.copy("replay/lunar-launch.jar", "lunar/lunar-launch.jar")
 
 
 def main(names):

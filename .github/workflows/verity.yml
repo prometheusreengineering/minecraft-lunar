@@ -433,7 +433,7 @@ jobs:
         run: |
           py=python3; [ "$RUNNER_OS" = Windows ] && py=python
           "$py" -I .github/scripts/verity_profile.py ${TARGETS//,/ }
-      # lunar-replay runs on Java 17 or later.
+      # lunar-replay runs on Java 25.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
