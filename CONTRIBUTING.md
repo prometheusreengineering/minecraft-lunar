@@ -20,19 +20,20 @@ Prometheus compiles against Lunar's own `lunar.jar`, which you put at `lib/lunar
 build from Lunar's launch API, the same way CI does:
 
 ```bash
-python3 .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
+curl -fsSL -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+python3 lib/lunar_client.py jar lib/lunar.mock.jar
 mvn -B package
 ```
 
 `mvn package` builds `target/prometheus-*-lunar.jar`, runs the unit tests, and writes a coverage report to
 `target/site/jacoco`. Among the tests, `MixinTargetsTest` checks every `@Overwrite` against Lunar's bytecode, so it
-fails when a Lunar update moves a target. Lunar's API sometimes serves its canary build; if a test fails on that jar
-only (`gitBranch=canary` in its `lunarBuildData.txt`), download it again.
+fails when a Lunar update moves a target.
 
 On every pull request, CI also starts the patch in game on every Forge and Fabric version Lunar ships, on Linux and
-Windows, against a stand-in for Lunar's servers. No account is involved, so pull requests from forks run it too. The
-Tests, Games and Coverage checks on the pull request show the results, and the Coverage check marks the lines your
-change added that nothing ran.
+Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play signed in to a recorded session of
+Lunar's real servers ([minecraft-lunar-data](https://github.com/prometheusreengineering/minecraft-lunar-data)), so pull
+requests from forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the
+Coverage check marks the lines your change added that nothing ran.
 
 ### Running it in game
 
@@ -50,9 +51,8 @@ change added that nothing ran.
 
 Remove the argument afterwards, or the loader keeps loading that jar.
 
-To run CI's in-game check on your machine instead, follow the four steps in [CLAUDE.md](CLAUDE.md#building--checking)
-(`lunar_client.py fetch`, `lunar_profile.py`, `lunar_fake.py`, `lunar_check.py`): they download Lunar into a folder of
-their own, so your own Lunar install isn't touched.
+To run CI's in-game check on your machine instead, follow "Locally" in [CLAUDE.md](CLAUDE.md#building--checking): it
+downloads Lunar into a folder of its own, so your own Lunar install isn't touched.
 
 ### Mixins
 

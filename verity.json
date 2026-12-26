@@ -1,0 +1,17 @@
+{
+  "name": "prometheus-lunar",
+  "description": "Every Forge and Fabric version Lunar Client ships, each game started as Lunar's launcher starts it, with only the Prometheus loader's stage 0 in its mods folder. Verity can't install Lunar, so minecraft-lunar-data's lunar_client.py downloads it, and .github/scripts/verity_profile.py writes the targets and points the loader at the core and this patch. The games run against minecraft-lunar-data's recording of a signed-in session, which lunar-replay plays back on loopback as Lunar's servers. Each game starts twice in the same folders: the first makes a player's changes, the second checks they were saved.",
+  "targets": [],
+  "mods": [
+    { "path": "loader/prometheus-*-minecraft.jar", "match": "always" }
+  ],
+  "jvm": {
+    "memoryMb": 3072,
+    "args": [
+      "-XX:TieredStopAtLevel=1",
+      "-XX:+UseSerialGC"
+    ]
+  },
+  "display": { "mode": "headless" },
+  "test": { "startupTimeoutSec": 600, "timeoutSec": 900, "launches": 2 }
+}

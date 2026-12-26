@@ -1,12 +1,12 @@
 name: Report
 
-# Puts each "In game" run's results where GitHub shows them: the Tests, Games and Coverage checks, the badges, the
+# Puts each Verity run's results where GitHub shows them: the Tests, Games and Coverage checks, the badges, the
 # daily-run issue and a Discord embed. The work is in prometheusreengineering/.github's report.yml, which never checks
 # out this repository. GitHub runs a workflow_run workflow only from the default branch.
 
 on:
   workflow_run:
-    workflows: [In game]
+    workflows: [Verity]
     types: [completed]
 
 permissions: {}
@@ -24,5 +24,5 @@ jobs:
       pull-requests: read
     uses: prometheusreengineering/.github/.github/workflows/report.yml@v1
     with:
-      workflow: In game
+      workflow: Verity
     secrets: inherit

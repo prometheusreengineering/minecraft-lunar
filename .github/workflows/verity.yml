@@ -1,0 +1,484 @@
+name: Verity
+
+# Builds the patch, then starts Lunar Client with it on every Forge and Fabric version Lunar ships (its other modules load
+# no mods), headless on Linux and Windows, with Verity, and checks in game that the patch works (verity/GameChecks.java).
+# Verity can't install Lunar: minecraft-lunar-data's lunar_client.py downloads it from Lunar's launch API, the way Lunar's
+# launcher does.
+#
+# Every game plays signed in, to a recording of the real one: minecraft-lunar-data signs plain Lunar in with a test
+# account a few times a day, and publishes what Lunar's servers answered, without the account's own data. Each test job
+# replays it on loopback, and fails if anything the patch answers itself (cosmetics, emotes, sprays and badges) reached
+# it. So this workflow needs no account, no token and no environment, and pull requests, forks
+# included, need no approval beyond GitHub's own for first-time contributors.
+#
+# Unit tests run in the build (Linux) and in their own job on Windows; every game runs with the JaCoCo agent. The
+# coverage job merges them all into one report. Results reach the pull request through pr-report.yml, which posts the
+# Tests, Games and Coverage check runs from this run's artifacts: this workflow itself only reads.
+
+on:
+  push:
+    branches: [main]
+    # The standard list (prometheusreengineering/.github's GUIDELINES.md).
+    paths-ignore: &unaffected
+      # Nothing the build or the game run reads: docs, git and GitHub settings, and local development setup (IntelliJ,
+      # Nix, direnv). Not .gitattributes, which changes the checkout's line endings.
+      - "**.md"
+      - LICENSE
+      - "**/.gitignore"
+      - .github/ISSUE_TEMPLATE/**
+      - .idea/**
+      - .run/**
+      - flake.nix
+      - flake.lock
+      - .envrc
+  pull_request:
+    paths-ignore: *unaffected
+  # A Lunar update can break the patch with no change here, so test the latest build daily too.
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+    inputs:
+      loader_ref:
+        description: "Build the Prometheus loader from this prometheus-minecraft branch, tag or commit (empty: its latest release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its run in progress: the new head holds everything the old one did, and only the
+# head's result counts. Other refs (main, its scheduled runs) queue instead, so each one finishes.
+concurrency:
+  group: verity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The Prometheus loader the games start with (the patch has no entry points of its own): its latest release, which
+  # is what players run, since the core asks GitHub for it on every launch. A manual run can build it from a
+  # prometheus-minecraft ref instead, to try a loader change before it's released.
+  LOADER_REF: ${{ inputs.loader_ref }}
+  # The JaCoCo the pom's unit tests use, for the games' agent and the coverage report.
+  JACOCO: "0.8.14"
+
+jobs:
+  # A merge to main usually holds exactly the code its pull request's run just tested: then this run skips, and every
+  # job after it with it. A new Lunar build in between is left to the daily run.
+  duplicates:
+    name: Skip a tested merge
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        uses: prometheusreengineering/.github/skip-duplicates@v1
+
+  build:
+    name: Build
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # The patch compiles against Lunar's own jar, the same for every version it ships. Never shipped.
+      - name: Fetch lunar.jar
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          python3 -I lib/lunar_client.py jar lib/lunar.mock.jar
+          unzip -p lib/lunar.mock.jar lunarBuildData.txt | sed -n 's/^lunarVersion=/Lunar /p' >> "$GITHUB_STEP_SUMMARY"
+      - name: Build and unit test
+        run: mvn -B package
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-linux
+          path: |
+            target/surefire-reports/TEST-*.xml
+            target/jacoco.exec
+          if-no-files-found: warn
+      # The games' agent, and the CLI that makes the coverage report.
+      # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
+      - uses: actions/cache@v6
+        id: jacoco
+        with:
+          path: jacoco/
+          key: jacoco-${{ env.JACOCO }}
+      - name: Fetch JaCoCo
+        if: steps.jacoco.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p jacoco
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o jacoco/jacocoagent.jar "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.agent/$JACOCO/org.jacoco.agent-$JACOCO-runtime.jar"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o jacoco/jacococli.jar "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.cli/$JACOCO/org.jacoco.cli-$JACOCO-nodeps.jar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jacoco
+          path: jacoco/
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prometheus-jar
+          path: target/prometheus-*-lunar.jar
+          if-no-files-found: error
+      # patches.json from where the core reads it (Bootstrap's PATCHES_URL).
+      - name: Fetch the Prometheus loader's latest release
+        if: env.LOADER_REF == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: prometheusreengineering/prometheus-minecraft
+        run: |
+          tag="$(gh release view --repo "$REPO" --json tagName -q .tagName)"
+          mkdir loader
+          gh release download "$tag" --repo "$REPO" --dir loader \
+            --pattern 'prometheus-*-minecraft.jar' --pattern prometheus-core.jar --pattern prometheus-core.jar.sha256
+          echo "$(cut -c1-64 loader/prometheus-core.jar.sha256)  loader/prometheus-core.jar" | sha256sum -c -
+          rm loader/prometheus-core.jar.sha256
+          curl -fsSL --retry 5 --retry-all-errors -o loader/patches.json "https://raw.githubusercontent.com/$REPO/main/patches.json"
+          echo "Prometheus loader $tag (latest release)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+        if: env.LOADER_REF != ''
+        with:
+          repository: prometheusreengineering/prometheus-minecraft
+          ref: ${{ env.LOADER_REF }}
+          path: loader-src
+          persist-credentials: false
+      # With the minecraft-lib release the loader's pom asks for. Their tests run in their own repos.
+      - name: Build the Prometheus loader
+        if: env.LOADER_REF != ''
+        run: |
+          lib="v$(sed -n 's:.*<minecraft-lib.version>\(.*\)</minecraft-lib.version>.*:\1:p' loader-src/pom.xml)"
+          git clone -q --depth 1 --branch "$lib" https://github.com/prometheusreengineering/minecraft-lib lib-src
+          mvn -B -f lib-src/pom.xml install -DskipTests -Dmaven.javadoc.skip=true -Dgpg.skip
+          mvn -B -f loader-src/pom.xml -pl stage0,core -am package -DskipTests
+          mkdir loader
+          cp loader-src/stage0/target/prometheus-*-minecraft.jar loader-src/core/target/prometheus-core.jar loader-src/patches.json loader/
+          echo "Prometheus loader from prometheus-minecraft@$LOADER_REF ($(git -C loader-src rev-parse --short HEAD)), minecraft-lib $lib" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prometheus-loader
+          path: loader/
+          if-no-files-found: error
+      # Once per run, so every game replays the same session. An old snapshot still works: a failing record job doesn't
+      # fail every pull request.
+      - uses: prometheusreengineering/.github/ci@feat/recordings
+      - name: Fetch the recorded session
+        run: python3 -I "$PROMETHEUS_CI/recording.py" fetch prometheusreengineering/minecraft-lunar-data replay
+      - uses: actions/upload-artifact@v7
+        with:
+          name: replay
+          path: replay/
+          if-no-files-found: error
+          retention-days: 7
+      # What the coverage job reports the Linux unit tests against. The games ran the shipped jar's classes instead.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: classes-linux
+          path: target/classes/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The unit tests again on Windows: its file system behaves differently (no symlinks, moves over open files), and
+  # the Windows branches only run there.
+  windows-tests:
+    name: Unit tests (Windows)
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # The patch compiles against Lunar's own jar, the same for every version it ships.
+      - name: Fetch lunar.jar
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          python -I lib/lunar_client.py jar lib/lunar.mock.jar
+      - name: Unit test
+        run: mvn -B test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-windows
+          path: |
+            target/surefire-reports/TEST-*.xml
+            target/jacoco.exec
+          if-no-files-found: warn
+      # Windows' own build of the classes: coverage data only matches the exact class files the tests ran.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: classes-windows
+          path: target/classes/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # One report from every run: unit tests on Linux and Windows and all the games, merged by source line
+  # (coverage_report.py). Each run is reported against the classes it ran: the unit tests their system's build, each game the
+  # classes the agent dumped as it ran them (game_coverage.py): the game's class loaders change their bytecode, and so
+  # does relocating verity-api into the shipped jar. The job summary and the coverage-summary artifact hold the totals,
+  # the per-file table and the pull request's changed lines left uncovered; coverage-report is the unit tests' HTML.
+  # Report only: it never fails.
+  coverage:
+    name: Coverage
+    needs: [build, windows-tests, verity]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: prometheusreengineering/.github/ci@feat/recordings
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: "{classes-*,jacoco,unit-*,games-*}"
+      - name: Report
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cli=artifacts/jacoco/jacococli.jar
+          mkdir -p reports coverage-summary coverage-report
+          runs=()
+          # name, file name, classes, exec files...
+          report() {
+            local name="$1" file="$2" classes="$3"; shift 3
+            [ $# -gt 0 ] || { echo "::warning::No coverage data for $name"; return; }
+            java -jar "$cli" merge "$@" --destfile "reports/$file.exec" > /dev/null
+            java -jar "$cli" report "reports/$file.exec" --classfiles "$classes" --sourcefiles src/main/java \
+              --xml "reports/$file.xml" --html "coverage-report/$file" --name "$name" 2>&1 | tee "reports/$file.log"
+            if grep -q "does not match" "reports/$file.log"; then
+              echo "::warning::Some of the $name coverage didn't match its class files and was left out."
+            fi
+            runs+=(--run "$name=reports/$file.xml")
+          }
+          shopt -s nullglob
+          linux=(artifacts/unit-linux/jacoco.exec); windows=(artifacts/unit-windows/jacoco.exec)
+          games=(artifacts/games-*/)
+          report "Unit (Linux)" unit-linux artifacts/classes-linux "${linux[@]}"
+          report "Unit (Windows)" unit-windows artifacts/classes-windows "${windows[@]}"
+          if [ ${#games[@]} -gt 0 ]; then
+            while IFS= read -r xml; do
+              xml="${xml%$'\r'}"
+              runs+=(--run "Games (${#games[@]} shards)=$xml")
+            done < <(python3 -I "$PROMETHEUS_CI/game_coverage.py" "$cli" src/main/java reports/games "${games[@]}")
+          fi
+          diff=()
+          if [ -n "$BASE" ]; then
+            git diff --unified=0 "$BASE...$HEAD" -- src/main/java > reports/changes.diff
+            diff=(--diff reports/changes.diff)
+          fi
+          python3 -I "$PROMETHEUS_CI/coverage_report.py" "${runs[@]}" --sources src/main/java "${diff[@]}" \
+            --json coverage-summary/coverage.json --markdown coverage-summary/coverage.md \
+            --annotations coverage-summary/annotations.json --badge coverage-summary/badge.json
+          cat coverage-summary/coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: coverage-summary/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage-report/
+          if-no-files-found: error
+
+  # What pr-report.yml needs to publish the Tests check for this run: the event that started it.
+  event:
+    name: Event file
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Event File
+          path: ${{ github.event_path }}
+          retention-days: 7
+
+  # Verity's plan mode decides the runners: how many, the Linux/Windows split, which targets each gets, and the
+  # cache groups. It learns run times from this workflow's last finished run.
+  plan:
+    name: Plan
+    needs: build
+    runs-on: ubuntu-latest
+    # Only planning reads earlier runs' timings and the cache list. A job's permissions replace the workflow's.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      prepare: ${{ steps.plan.outputs.prepare }}
+      shards: ${{ steps.plan.outputs.shards }}
+      has-prepare: ${{ steps.plan.outputs.has-prepare }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-jar
+          path: target
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: replay
+          path: replay
+      - name: Write the profile
+        run: python3 -I .github/scripts/verity_profile.py
+      - id: plan
+        uses: prometheusreengineering/verity@v2
+        with:
+          mode: plan
+          profile: verity.json
+          os: linux,windows
+
+  # Fills the caches of each cache group that has none yet (about once a week, and after each change to the profile).
+  prepare:
+    # Not matrix.name, which Verity ends in -prepare: this reads "Prepare Linux-g1".
+    name: Prepare ${{ matrix.os }}-g${{ matrix.group }}
+    needs: [build, plan]
+    if: ${{ needs.plan.outputs.has-prepare == 'true' }}
+    # The test jobs can still download what they need themselves.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.prepare) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-jar
+          path: target
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: replay
+          path: replay
+      - name: Write the profile
+        shell: bash
+        run: |
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I .github/scripts/verity_profile.py
+      - uses: prometheusreengineering/verity@v2
+        with:
+          profile: verity.json
+          job: ${{ toJSON(matrix) }}
+
+  verity:
+    name: ${{ matrix.name }}
+    needs: [build, plan, prepare]
+    # Also when prepare was skipped because every cache exists.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: prometheusreengineering/.github/ci@feat/recordings
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-jar
+          path: target
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      # With it, verity_profile.py starts every game with the JaCoCo agent.
+      - uses: actions/download-artifact@v8
+        with:
+          name: jacoco
+          path: jacoco
+      - uses: actions/download-artifact@v8
+        with:
+          name: replay
+          path: replay
+      - name: Fetch Lunar
+        shell: bash
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I .github/scripts/verity_profile.py ${TARGETS//,/ }
+      # lunar-replay runs on Java 17 or later.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      # On port 443, where the games' hosts file (lunar/setup) sends them.
+      - name: Start the recorded servers
+        shell: bash
+        run: |
+          [ "$RUNNER_OS" = Linux ] && sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I "$PROMETHEUS_CI/recording.py" start replay --jar lunar-replay.jar --ready 443 -- \
+            serve --setup lunar/setup --recording replay/published.jsonl --unanswered replay/unanswered.txt --changes replay/changes.txt
+      - name: Run Verity
+        id: verity
+        uses: prometheusreengineering/verity@v2
+        with:
+          profile: verity.json
+          job: ${{ toJSON(matrix) }}
+      # The checks as test cases, and the games' coverage. pr-report.yml reads the OS from the name's last part.
+      - name: Collect the results
+        if: always()
+        shell: bash
+        env:
+          REPORT: ${{ steps.verity.outputs.report-dir }}
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          mkdir -p games
+          REPORT="$(cygpath -u "$REPORT" 2>/dev/null || echo "$REPORT")"
+          [ -n "$REPORT" ] && cp "$REPORT/junit.xml" games/ 2>/dev/null || echo "::warning::Verity wrote no junit.xml"
+          cp coverage/game.exec games/ 2>/dev/null || echo "::warning::No game wrote coverage data"
+          cp -r coverage/classes games/ 2>/dev/null || true
+          # A game that didn't run (the job failed before Verity, or Verity stopped) counts as failed.
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I "$PROMETHEUS_CI/pr_report.py" missing-games --junit games/junit.xml --games "$TARGETS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: games-${{ strategy.job-index }}-${{ runner.os }}
+          path: games/
+          if-no-files-found: warn
+      # Fails the job if a change to the account got past the patch.
+      - name: Stop the replay
+        if: always()
+        shell: bash
+        run: |
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I "$PROMETHEUS_CI/recording.py" finish replay --unanswered replay/unanswered.txt \
+            --changes replay/changes.txt
