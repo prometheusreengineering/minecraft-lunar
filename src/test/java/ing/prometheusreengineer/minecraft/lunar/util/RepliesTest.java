@@ -1,11 +1,16 @@
 package ing.prometheusreengineer.minecraft.lunar.util;
 
 import com.google.protobuf.RpcCallback;
+import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,7 +38,7 @@ class RepliesTest {
 
     @Test
     void lunarsMainThreadHelperIsFoundByItsShapeInTheMockJar() {
-        Method helper = Replies.find();
+        Method helper = Replies.find(CosmeticService.class.getClassLoader());
         assertNotNull(helper, "exactly one candidate in lib/lunar.mock.jar");
         int modifiers = helper.getModifiers();
         assertTrue(Modifier.isPublic(modifiers) && Modifier.isStatic(modifiers));
@@ -41,6 +46,15 @@ class RepliesTest {
         assertArrayEquals(new Class<?>[]{Object.class, RpcCallback.class}, helper.getParameterTypes());
         assertTrue(helper.getDeclaringClass().getName().startsWith("com.moonsworth.lunar."),
                 helper.getDeclaringClass().getName());
+    }
+
+    @Test
+    void aLunarWithoutTheHelperHasNone(@TempDir Path dir) throws IOException {
+        assertNull(Replies.find(ChangedLunar.gone()));
+        try (URLClassLoader unpacked = ChangedLunar.unpacked(dir.resolve("classes")); URLClassLoader jar = ChangedLunar.withoutHelpers(dir)) {
+            assertNull(Replies.find(unpacked));
+            assertNull(Replies.find(jar));
+        }
     }
 
     @Test

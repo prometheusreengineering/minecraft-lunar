@@ -47,7 +47,7 @@ public class StaffMods {
             return;
         }
         started = true;
-        start(StaffMods::find);
+        start(() -> find(CosmeticService.class.getClassLoader()));
     }
 
     /** Finds the staff mods on a daemon thread with {@code finder}, then keeps them available. */
@@ -79,9 +79,9 @@ public class StaffMods {
         return executor;
     }
 
-    static List<StaffMod> find() {
+    /** The staff mods in the jar {@code classLoader} has Lunar's classes from; none when it can't be searched. */
+    static List<StaffMod> find(ClassLoader classLoader) {
         List<StaffMod> staffMods = new ArrayList<>();
-        ClassLoader classLoader = CosmeticService.class.getClassLoader();
 
         try (JarFile jar = openLunarJar(classLoader)) {
             Enumeration<JarEntry> entries = jar.entries();

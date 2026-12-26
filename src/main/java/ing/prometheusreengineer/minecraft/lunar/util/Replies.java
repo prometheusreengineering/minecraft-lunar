@@ -59,13 +59,13 @@ public final class Replies {
     private static synchronized Method submit() {
         if (!searched) {
             searched = true;
-            submit = find();
+            submit = find(CosmeticService.class.getClassLoader());
         }
         return submit;
     }
 
-    static Method find() {
-        ClassLoader classLoader = CosmeticService.class.getClassLoader();
+    /** Lunar's helper, in the jar {@code classLoader} has Lunar's classes from; null when it isn't there. */
+    static Method find(ClassLoader classLoader) {
         List<Method> found = new ArrayList<>();
         try (JarFile jar = openLunarJar(classLoader)) {
             Enumeration<JarEntry> entries = jar.entries();
