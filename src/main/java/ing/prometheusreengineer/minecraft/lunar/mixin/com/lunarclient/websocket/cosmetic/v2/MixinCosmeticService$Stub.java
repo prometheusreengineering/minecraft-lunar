@@ -24,8 +24,8 @@ import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
 import ing.prometheusreengineer.minecraft.lunar.util.LunarPlus;
 import ing.prometheusreengineer.minecraft.lunar.util.Replies;
-import ing.prometheusreengineer.minecraft.lunar.util.SelfTest;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
+import ing.prometheusreengineer.minecraft.lunar.verity.GameChecks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
@@ -68,8 +68,8 @@ public class MixinCosmeticService$Stub {
                 LunarPlus.hex(lunarPlus.getPlusColor().getColor()), lunarPlus.getPlusHidden() ? " (hidden)" : "",
                 LunarPlus.hex(logoColor.getColor()), outfits.size());
 
-        //ci only, does nothing without its system property
-        SelfTest.start();
+        //ci only, does nothing in a game verity didn't launch
+        GameChecks.start();
     }
 
     @Overwrite

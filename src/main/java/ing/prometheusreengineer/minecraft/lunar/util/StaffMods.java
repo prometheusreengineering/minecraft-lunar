@@ -39,8 +39,8 @@ public class StaffMods {
 
     //package-private: tests set it so their logins don't scan lunar's jar
     static boolean started;
-    //the staff mods being kept unlocked, once found: the self test locks them to check they come back
-    static volatile List<StaffMod> found;
+    //the staff mods being kept unlocked, once found: the in-game checks lock them to see them come back
+    public static volatile List<StaffMod> found;
 
     public static synchronized void unlock() {
         if (started) {
@@ -197,10 +197,10 @@ public class StaffMods {
         return false;
     }
 
-    static class StaffMod {
-        final Object instance;
-        final Method getter;
-        final Method setter;
+    public static class StaffMod {
+        public final Object instance;
+        public final Method getter;
+        public final Method setter;
         private boolean failed;
 
         StaffMod(Object instance, Method getter, Method setter) {
