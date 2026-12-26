@@ -148,7 +148,7 @@ def compile_fake(fake, multiver):
     classes = os.path.join(fake, "classes")
     shutil.rmtree(classes, ignore_errors=True)
     lunar = os.path.join(multiver, "lunar.jar")
-    run(jdk_tool("javac"), "--release", "17", "-nowarn", "-cp", lunar, "-d", classes, SOURCE)
+    run(jdk_tool("javac"), "--release", "25", "-nowarn", "-cp", lunar, "-d", classes, SOURCE)
     return os.pathsep.join([classes, lunar])
 
 
