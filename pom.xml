@@ -76,6 +76,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- The game's own; 1.8.9's is this old. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.2.4</version>
+            <scope>provided</scope>
+        </dependency>
+
         <dependency>
             <groupId>com.moonsworth</groupId>
             <artifactId>lunar</artifactId>

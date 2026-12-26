@@ -5,9 +5,9 @@ cosmetic, emote, spray and badge in your game, plus Lunar+ and staff mods.
 
 [![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
-[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/in-game.yml)
-[![In game](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/in-game.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/in-game.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
+[![In game](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
 
 ## Compatibility
 
@@ -31,6 +31,7 @@ Prometheus can't run there.
 - **Staff mods on every server**, such as Xray, which Lunar normally enables only where a server allows it.
 - **What you equip is kept**: outfits, emotes, sprays, your badge and Lunar+ colors are saved on this computer and
   come back after a restart.
+- **Nothing goes away**: a cosmetic, emote, spray or badge Lunar stops offering stays in your game.
 - **Safe across Lunar updates**: if an update moves something Prometheus hooks into, that feature stays locked
   instead of crashing your game.
 - **Checked on every Lunar version**: every Forge and Fabric version Lunar ships is started in game every day.
@@ -53,7 +54,7 @@ To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside 
 
 | File                 | What it holds                                                                |
 |:---------------------|------------------------------------------------------------------------------|
-| `lunar/`             | What you equip: outfits, emotes, sprays, your badge, Lunar+ and logo colors.  |
+| `lunar/`             | What you equip: outfits, emotes, sprays, your badge, Lunar+ and logo colors. `gone.json` is what Lunar no longer offers. |
 | `logs/lunar.log`     | What Prometheus did, and anything that went wrong. Attach it to bug reports.  |
 
 ## Disclaimer
