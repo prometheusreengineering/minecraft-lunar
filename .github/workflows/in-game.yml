@@ -89,7 +89,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       # LunarFake's classes and the certificate it serves, the same for every game (lunar.jar is): each game job only
       # makes its copy of the game JRE's cacerts. The CA's key is deleted once it has signed (lunar_fake.py prepare).
       - name: Prepare LunarFake
@@ -104,7 +104,7 @@ jobs:
           retention-days: 1
       # The games' agent, and the CLI that fetches its data and makes the report.
       # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: jacoco
         with:
           path: jacoco/
@@ -143,6 +143,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          cache: maven
       # The patch compiles against Lunar's own jar, the same for every version it ships.
       - name: Fetch lunar.jar
         run: python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
@@ -157,10 +158,10 @@ jobs:
             target/surefire-reports/TEST-*.xml
             target/jacoco.exec
           if-no-files-found: warn
-      # What the coverage job reports every run against: the patch ships these classes unchanged.
+      # What the coverage job reports the unit tests against: JaCoCo only matches its data to the exact classes that ran.
       - uses: actions/upload-artifact@v7
         with:
-          name: classes
+          name: classes-linux
           path: target/classes/
           if-no-files-found: error
           retention-days: 7
@@ -231,6 +232,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          cache: maven
       - name: Fetch lunar.jar
         run: python -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
       - name: Test
@@ -243,6 +245,13 @@ jobs:
             target/surefire-reports/TEST-*.xml
             target/jacoco.exec
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: classes-windows
+          path: target/classes/
+          if-no-files-found: warn
+          retention-days: 7
 
   game:
     name: ${{ matrix.target.version }} ${{ matrix.target.module }} (${{ matrix.os }})
@@ -269,7 +278,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - uses: actions/download-artifact@v8
         with:
           name: prometheus-lunar
@@ -305,7 +314,7 @@ jobs:
           done
           echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
           echo "key=$ImageOS-$ImageVersion-$(echo $missing | tr ' ' '+')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: runner.os == 'Linux' && steps.apt.outputs.missing != ''
         with:
           path: apt-debs
@@ -332,7 +341,7 @@ jobs:
       # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to Lunar's java.exe, where Windows
       # looks for opengl32.dll first. Its x64 DLLs are cached by release, so a job downloads them only when a release
       # is new.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: runner.os == 'Windows'
         with:
           path: mesa-dlls
@@ -441,40 +450,42 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
-          pattern: "{classes,jacoco,unit-*,games-*}"
+          pattern: "{classes-*,jacoco,unit-*,games-*}"
       - name: Report
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           cli=artifacts/jacoco/jacococli.jar
-          mkdir -p reports coverage-summary
+          mkdir -p reports coverage-summary coverage-report
           runs=()
-          # name, xml, exec files...
+          # name, file name, classes, exec files...
           report() {
-            local name="$1" xml="$2"; shift 2
+            local name="$1" file="$2" classes="$3"; shift 3
             [ $# -gt 0 ] || { echo "::warning::No coverage data for $name"; return; }
-            java -jar "$cli" merge "$@" --destfile "${xml%.xml}.exec" > /dev/null
-            java -jar "$cli" report "${xml%.xml}.exec" --classfiles artifacts/classes --sourcefiles src/main/java --xml "$xml" > /dev/null
-            runs+=(--run "$name=$xml")
+            java -jar "$cli" merge "$@" --destfile "reports/$file.exec" > /dev/null
+            java -jar "$cli" report "reports/$file.exec" --classfiles "$classes" --sourcefiles src/main/java \
+              --xml "reports/$file.xml" --html "coverage-report/$file" --name "$name" 2>&1 | tee "reports/$file.log"
+            if grep -q "does not match" "reports/$file.log"; then
+              echo "::warning::Some of the $name coverage didn't match its class files and was left out."
+            fi
+            runs+=(--run "$name=reports/$file.xml")
           }
           shopt -s nullglob
-          linux=(artifacts/unit-linux/jacoco.exec); windows=(artifacts/unit-windows/jacoco.exec); games=(artifacts/games-*/)
-          report "Unit (Linux)" reports/unit-linux.xml "${linux[@]}"
-          report "Unit (Windows)" reports/unit-windows.xml "${windows[@]}"
+          linux=(artifacts/unit-linux/jacoco.exec); windows=(artifacts/unit-windows/jacoco.exec)
+          games=(artifacts/games-*/)
+          report "Unit (Linux)" unit-linux artifacts/classes-linux "${linux[@]}"
+          report "Unit (Windows)" unit-windows artifacts/classes-windows "${windows[@]}"
           if [ ${#games[@]} -gt 0 ]; then
             while IFS= read -r xml; do
               xml="${xml%$'\r'}"
               runs+=(--run "Games (${#games[@]})=$xml")
             done < <(python3 -I "$PROMETHEUS_CI/game_coverage.py" "$cli" src/main/java reports/games "${games[@]}")
           fi
-          all=(reports/*.exec)
-          java -jar "$cli" merge "${all[@]}" --destfile reports/all.exec > /dev/null
-          java -jar "$cli" report reports/all.exec --classfiles artifacts/classes --sourcefiles src/main/java --html coverage-report --name "minecraft-lunar (unit tests)" > /dev/null
           diff=()
           if [ -n "$BASE" ]; then
             git diff --unified=0 "$BASE...$HEAD" -- src/main/java > reports/changes.diff
