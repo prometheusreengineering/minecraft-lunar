@@ -11,7 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -120,5 +122,24 @@ class LegacyCosmeticsTest {
         assertEquals(Paths.get("/a b/textures"), LegacyCosmetics.texturesDir("Genesis --gameDir /x --texturesDir /a b/textures --uiDir /u"));
         assertEquals(Paths.get("/a b/textures"), LegacyCosmetics.texturesDir("Genesis --texturesDir /a b/textures"));
         assertEquals(Paths.get(System.getProperty("user.home"), ".lunarclient", "textures"), LegacyCosmetics.texturesDir("Genesis"));
+    }
+
+    @Test
+    void nothingRunsInTheBackgroundWhileTheGameStarts() {
+        LegacyCosmetics.pending = null; // another test may have started the patch
+        Set<Thread> before = downloads();
+        try {
+            LegacyCosmetics.update();
+            LegacyCosmetics.start();
+            assertTrue(before.containsAll(downloads()), "neither update before start nor start itself downloads");
+            assertNotNull(LegacyCosmetics.pending, "the download waits for update");
+        } finally {
+            LegacyCosmetics.pending = null;
+        }
+    }
+
+    private static Set<Thread> downloads() {
+        return Thread.getAllStackTraces().keySet().stream()
+                .filter(t -> t.getName().equals("Prometheus - Lunar legacy cosmetics")).collect(Collectors.toSet());
     }
 }

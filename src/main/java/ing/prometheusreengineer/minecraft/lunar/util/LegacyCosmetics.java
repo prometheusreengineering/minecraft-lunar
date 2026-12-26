@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * <p>
  * What's gone comes from minecraft-lunar-data, whose record workflow compares Lunar's lists several times a day.
  * {@code OS.getConfigFolder()/lunar/gone.json} is the last copy downloaded: a launch uses that one and downloads the next
- * in the background, so it never waits for the network.
+ * in the background once Lunar logs in, so it never waits for the network.
  * <p>
  * Runs before Lunar's classes load, so it must never touch them.
  */
@@ -46,10 +46,25 @@ public final class LegacyCosmetics {
 
     private LegacyCosmetics() {}
 
-    public static void start() {
+    /** Where {@link #update} saves the list, from {@link #start} until then. */
+    static Path pending;
+
+    /** Puts back what was gone at the last download. */
+    public static synchronized void start() {
         Path gone = OS.getConfigFolder().resolve("lunar").resolve("gone.json");
         restore(gone, texturesDir(System.getProperty("sun.java.command", "")).resolve("assets").resolve("lunar"));
-        Thread thread = new Thread(() -> download(DOWNLOAD_URL, gone), "Prometheus - Lunar legacy cosmetics");
+        pending = gone;
+    }
+
+    /**
+     * Downloads the current list, in the background; only the first call after {@link #start} does. For when the game
+     * is up: while it starts, a second thread loading classes breaks Mixin, which then loses those classes for good.
+     */
+    public static synchronized void update() {
+        Path file = pending;
+        if (file == null) return;
+        pending = null;
+        Thread thread = new Thread(() -> download(DOWNLOAD_URL, file), "Prometheus - Lunar legacy cosmetics");
         thread.setDaemon(true);
         thread.start();
     }

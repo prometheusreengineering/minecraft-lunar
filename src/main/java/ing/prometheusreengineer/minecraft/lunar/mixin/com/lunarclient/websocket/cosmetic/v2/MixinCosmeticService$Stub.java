@@ -22,6 +22,7 @@ import com.lunarclient.websocket.cosmetic.v2.UpdateLunarPlusColorResponse;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitRequest;
 import com.lunarclient.websocket.cosmetic.v2.UpdateOutfitResponse;
 import ing.prometheusreengineer.minecraft.lunar.util.FileUtils;
+import ing.prometheusreengineer.minecraft.lunar.util.LegacyCosmetics;
 import ing.prometheusreengineer.minecraft.lunar.util.LunarPlus;
 import ing.prometheusreengineer.minecraft.lunar.util.Replies;
 import ing.prometheusreengineer.minecraft.lunar.util.StaffMods;
@@ -39,6 +40,7 @@ public class MixinCosmeticService$Stub {
     public void login(RpcController rpcController, LoginRequest loginRequest, RpcCallback<LoginResponse> rpcCallback) {
         //lunar is fully loaded by the time it logs in, so this is a safe place to look for its staff mods
         StaffMods.unlock();
+        LegacyCosmetics.update();
 
         //load saved outfits from file
         List<Outfit> outfits = FileUtils.readOutfits();
