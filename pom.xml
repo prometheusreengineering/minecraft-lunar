@@ -7,7 +7,7 @@
     <groupId>ing.prometheusreengineer.minecraft</groupId>
     <artifactId>prometheus</artifactId>
     <version>2.2.0-lunar</version>
-    <description>The Prometheus' patch for Lunar Client.</description>
+    <description>The Prometheus patch for Lunar Client.</description>
 
     <repositories>
         <repository>
