@@ -1,8 +1,13 @@
 package ing.prometheusreengineer.minecraft.lunar.util;
 
+import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
@@ -95,7 +100,7 @@ class StaffModsTest {
 
     @Test
     void lunarsStaffModsAreFoundInTheMockJar() throws Exception {
-        List<StaffMods.StaffMod> staffMods = StaffMods.find();
+        List<StaffMods.StaffMod> staffMods = StaffMods.find(CosmeticService.class.getClassLoader());
         assertFalse(staffMods.isEmpty(), "Lunar's staff mod class no longer matches its shape in lib/lunar.mock.jar");
         boolean xray = false;
         for (StaffMods.StaffMod staffMod : staffMods) {
@@ -104,6 +109,15 @@ class StaffModsTest {
             if ("Xray".equals(getName.invoke(staffMod.instance))) xray = true;
         }
         assertTrue(xray, "no Xray among " + staffMods.size() + " staff mod(s)");
+    }
+
+    @Test
+    void aLunarWithoutStaffModsHasNone(@TempDir Path dir) throws IOException {
+        assertTrue(StaffMods.find(ChangedLunar.gone()).isEmpty());
+        try (URLClassLoader unpacked = ChangedLunar.unpacked(dir.resolve("classes")); URLClassLoader jar = ChangedLunar.withoutHelpers(dir)) {
+            assertTrue(StaffMods.find(unpacked).isEmpty());
+            assertTrue(StaffMods.find(jar).isEmpty());
+        }
     }
 
     /** Its own constants, so no other test changes them. */
