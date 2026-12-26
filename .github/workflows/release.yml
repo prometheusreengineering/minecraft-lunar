@@ -41,7 +41,9 @@ jobs:
           mvn -B -ntp versions:set -DnewVersion="$VERSION-lunar" -DgenerateBackupPoms=false
       # The patch compiles against Lunar's own jar, the same for every version it ships.
       - name: Fetch lunar.jar
-        run: python3 -I .github/scripts/lunar_client.py jar 1.8.9 forge lib/lunar.mock.jar
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          python3 -I lib/lunar_client.py jar lib/lunar.mock.jar
 
       # Build and test before releasing, so a failing build releases nothing.
       - name: Build and test

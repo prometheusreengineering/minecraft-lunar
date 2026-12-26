@@ -76,6 +76,19 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- The game's own; 1.8.9's is this old. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.2.4</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>ing.prometheusreengineer.verity</groupId>
+            <artifactId>verity-api</artifactId>
+            <version>1.3.2</version>
+        </dependency>
         <dependency>
             <groupId>com.moonsworth</groupId>
             <artifactId>lunar</artifactId>
@@ -141,6 +154,34 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- verity-api goes into the jar, relocated, so it can't clash with another mod's copy. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <artifactSet>
+                                <includes>
+                                    <include>ing.prometheusreengineer.verity:verity-api</include>
+                                </includes>
+                            </artifactSet>
+                            <relocations>
+                                <relocation>
+                                    <pattern>ing.prometheusreengineer.verity.api</pattern>
+                                    <shadedPattern>ing.prometheusreengineer.minecraft.lunar.shadow.verity</shadedPattern>
+                                </relocation>
+                            </relocations>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
